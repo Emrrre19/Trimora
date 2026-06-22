@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Admin Dashboard{% endblock %}
+{% block pagina_titel %}Dashboard{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('admin.dashboard') }}" class="nav-link actief">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('admin.gebruikers') }}" class="nav-link">
+    <span class="nav-icoon">👥</span> Gebruikers
+</a>
+<a href="{{ url_for('admin.kappers') }}" class="nav-link"><span class="nav-icoon">✂</span> Kappers</a>
+<a href="{{ url_for('admin.klanten') }}" class="nav-link"><span class="nav-icoon">👤</span> Klanten</a>
+<a href="{{ url_for('admin.afspraken') }}" class="nav-link"><span class="nav-icoon">📅</span> Afspraken</a>
+<a href="{{ url_for('admin.rapporten') }}" class="nav-link"><span class="nav-icoon">📊</span> Rapporten</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Welkom, {{ session.get('voornaam') }} 👋</h1>
+    <p>Overzicht van het hele Trimora-platform</p>
+</div>
+
+<!-- Statistieken -->
+<div class="stat-raster">
+    <a href="{{ url_for('admin.gebruikers') }}" class="stat-kaart" style="border-left-color: var(--rood); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">👥</div>
+        <div class="stat-waarde" style="color: var(--rood);">{{ stats.totaal_gebruikers }}</div>
+        <div class="stat-label">Totaal gebruikers</div>
+    </a>
+    <a href="{{ url_for('admin.kappers') }}" class="stat-kaart" style="border-left-color: var(--blauw); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">✂</div>
+        <div class="stat-waarde" style="color: var(--blauw);">{{ stats.totaal_kappers }}</div>
+        <div class="stat-label">Kappers</div>
+    </a>
+    <a href="{{ url_for('admin.klanten') }}" class="stat-kaart" style="border-left-color: var(--groen); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">👤</div>
+        <div class="stat-waarde" style="color: var(--groen);">{{ stats.totaal_klanten }}</div>
+        <div class="stat-label">Klanten</div>
+    </a>
+    <a href="{{ url_for('admin.afspraken') }}" class="stat-kaart" style="border-left-color: var(--oranje); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">📅</div>
+        <div class="stat-waarde" style="color: var(--oranje);">{{ stats.totaal_afspraken }}</div>
+        <div class="stat-label">Totaal afspraken</div>
+    </a>
+</div>
+
+<div class="stat-raster" style="grid-template-columns: repeat(2, 1fr); margin-top: -8px;">
+    <a href="{{ url_for('admin.afspraken') }}" class="stat-kaart" style="border-left-color: var(--rood); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">📌</div>
+        <div class="stat-waarde" style="color: var(--rood);">{{ stats.afspraken_vandaag }}</div>
+        <div class="stat-label">Afspraken vandaag</div>
+    </a>
+    <a href="{{ url_for('admin.rapporten') }}" class="stat-kaart" style="border-left-color: var(--groen); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">💶</div>
+        <div class="stat-waarde" style="color: var(--groen);">€ {{ "%.2f" | format(stats.omzet_totaal) }}</div>
+        <div class="stat-label">Totale omzet (voltooid)</div>
+    </a>
+</div>
+
+<!-- Recente afspraken -->
+<div class="kaart">
+    <div class="kaart-titel">📅 Recente afspraken</div>
+
+    {% if recente %}
+    <div class="tabel-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Datum</th>
+                    <th>Tijd</th>
+                    <th>Klant</th>
+                    <th>Kapper</th>
+                    <th>Dienst</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in recente %}
+                <tr>
+                    <td>{{ a.datum }}</td>
+                    <td>{{ a.starttijd | string | truncate(5, true, '') }}</td>
+                    <td>{{ a.klant_voornaam }} {{ a.klant_achternaam }}</td>
+                    <td>{{ a.kapper_voornaam }} {{ a.kapper_achternaam }}</td>
+                    <td>{{ a.dienst_naam }}</td>
+                    <td>
+                        <span class="badge
+                            {% if a.status == 'Gepland' %}badge-gepland
+                            {% elif a.status == 'Voltooid' %}badge-voltooid
+                            {% else %}badge-geannuleerd{% endif %}">
+                            {{ a.status }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="geen-data">
+        <div class="geen-icoon">📭</div>
+        <p>Geen afspraken gevonden.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

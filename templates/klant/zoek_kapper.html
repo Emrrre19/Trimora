@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Zoek een Kapper{% endblock %}
+{% block pagina_titel %}Zoek een Kapper{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('klant.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Home
+</a>
+<a href="{{ url_for('klant.afspraken') }}" class="nav-link">
+    <span class="nav-icoon">📅</span> Mijn afspraken
+</a>
+<a href="{{ url_for('zoek.zoek') }}" class="nav-link actief">
+    <span class="nav-icoon">🔍</span> Zoek kapper
+</a>
+<a href="{{ url_for('klant.profiel') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Zoek een Kapper</h1>
+    <p>Zoek op naam, salonnaam of adres</p>
+</div>
+
+<!-- Zoekbalk -->
+<div class="kaart" style="margin-bottom: 24px;">
+    <form method="POST" action="{{ url_for('zoek.zoek') }}">
+        <div style="display: flex; gap: 12px; align-items: flex-end;">
+            <div class="veld-groep" style="flex: 1; margin-bottom: 0;">
+                <label for="zoekterm">Zoeken</label>
+                <input type="text" id="zoekterm" name="zoekterm"
+                       placeholder="Naam, salonnaam of adres..."
+                       value="{{ zoekterm }}" autofocus>
+            </div>
+            <button type="submit" class="btn btn-primair"
+                    style="width: auto; padding: 11px 28px; margin-top: 0;">
+                🔍 Zoeken
+            </button>
+            {% if zoekterm %}
+            <a href="{{ url_for('zoek.zoek') }}" class="btn btn-secundair"
+               style="padding: 11px 20px;">
+                ✖ Wissen
+            </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Resultaten -->
+{% if kappers %}
+<p style="font-size: 13px; color: var(--wit-55); margin-bottom: 16px;">
+    {{ kappers | length }} kapper(s) gevonden
+    {% if zoekterm %}voor "<strong style="color:var(--wit);">{{ zoekterm }}</strong>"{% endif %}
+</p>
+
+<div class="kappers-raster">
+    {% for k in kappers %}
+    <div class="kapper-kaart">
+
+        <!-- Avatar -->
+        <div class="kapper-avatar">
+            {{ k.voornaam[0] | upper }}{{ k.achternaam[0] | upper }}
+        </div>
+
+        <!-- Info -->
+        <div class="kapper-info">
+            <div class="kapper-naam">{{ k.voornaam }} {{ k.achternaam }}</div>
+            <div class="kapper-salon">✂ {{ k.salon_naam }}</div>
+
+            {% if k.adres %}
+            <div class="kapper-detail">
+                <span>📍</span> {{ k.adres }}
+            </div>
+            {% endif %}
+
+            {% if k.telefoon %}
+            <div class="kapper-detail">
+                <span>📞</span> {{ k.telefoon }}
+            </div>
+            {% endif %}
+
+            {% if k.omschrijving %}
+            <div class="kapper-omschrijving">
+                {{ k.omschrijving | truncate(100) }}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Knoppen -->
+        <div class="kapper-acties">
+            <a href="{{ url_for('zoek.kapper_profiel', kapper_id=k.kapper_id) }}"
+               class="btn btn-secundair btn-klein">
+                👤 Profiel
+            </a>
+            <a href="{{ url_for('zoek.kapper_agenda', kapper_id=k.kapper_id) }}"
+               class="btn btn-primair btn-klein">
+                📅 Boek afspraak
+            </a>
+        </div>
+
+    </div>
+    {% endfor %}
+</div>
+
+{% else %}
+<div class="geen-data">
+    <div class="geen-icoon">🔍</div>
+    <p>Geen kappers gevonden{% if zoekterm %} voor "{{ zoekterm }}"{% endif %}.<br>
+    Probeer een andere zoekterm.</p>
+</div>
+{% endif %}
+
+<style>
+.kappers-raster {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 18px;
+}
+.kapper-kaart {
+    background: var(--wit-05);
+    border: 1px solid var(--rand);
+    border-radius: 16px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: transform 0.2s, border-color 0.2s;
+}
+.kapper-kaart:hover {
+    transform: translateY(-3px);
+    border-color: rgba(233,69,96,0.35);
+}
+.kapper-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--rood), var(--rood-donker));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+}
+.kapper-info { flex: 1; }
+.kapper-naam {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--wit);
+    margin-bottom: 3px;
+}
+.kapper-salon {
+    font-size: 13px;
+    color: var(--rood);
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+.kapper-detail {
+    font-size: 12px;
+    color: var(--wit-55);
+    margin-bottom: 4px;
+    display: flex;
+    gap: 6px;
+}
+.kapper-omschrijving {
+    font-size: 12px;
+    color: var(--wit-30);
+    margin-top: 8px;
+    line-height: 1.5;
+    font-style: italic;
+}
+.kapper-acties {
+    display: flex;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--rand);
+}
+.kapper-acties .btn { flex: 1; justify-content: center; }
+</style>
+
+{% endblock %}

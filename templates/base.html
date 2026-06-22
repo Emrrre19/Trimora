@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titel %}Trimora{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/stijl.css') }}">
+</head>
+<body>
+
+{% if session.get('user_id') and not geen_zijmenu is defined %}
+<!-- ── DASHBOARD LAYOUT ── -->
+<div class="dashboard-wrapper">
+
+    <!-- Zijmenu -->
+    <nav class="zijmenu">
+        <div class="zijmenu-logo">
+            <div class="logo-icoon">✂</div>
+            <h2>Trimora</h2>
+        </div>
+
+        <div class="zijmenu-nav">
+            {% block nav_links %}{% endblock %}
+        </div>
+
+        <div class="zijmenu-footer">
+            <a href="{{ url_for('auth.logout') }}" class="nav-link uitloggen">
+                <span class="nav-icoon">🚪</span> Uitloggen
+            </a>
+        </div>
+    </nav>
+
+    <!-- Hoofdinhoud -->
+    <main class="hoofd-inhoud">
+
+        <!-- Topbalk -->
+        <div class="topbalk">
+            <span class="topbalk-titel">{% block pagina_titel %}{% endblock %}</span>
+            <div class="topbalk-gebruiker">
+                <div class="gebruiker-avatar">
+                    {{ session.get('voornaam', '?')[0] | upper }}
+                </div>
+                {{ session.get('voornaam', '') }} {{ session.get('achternaam', '') }}
+                <span class="badge badge-{{ session.get('role', 'klant') }}">
+                    {{ session.get('role', '') | capitalize }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Pagina inhoud -->
+        <div class="pagina-inhoud">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for categorie, bericht in messages %}
+                    <div class="alert alert-{{ categorie }}">
+                        {% if categorie == 'fout' %}⚠{% elif categorie == 'succes' %}✅{% else %}ℹ{% endif %}
+                        {{ bericht }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+            {% block inhoud %}{% endblock %}
+        </div>
+    </main>
+</div>
+
+{% else %}
+<!-- ── AUTH LAYOUT (geen zijmenu) ── -->
+{% block auth_inhoud %}{% endblock %}
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/trimora.js') }}"></script>
+</body>
+</html>

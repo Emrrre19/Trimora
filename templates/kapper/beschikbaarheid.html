@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Beschikbaarheid{% endblock %}
+{% block pagina_titel %}Beschikbaarheid beheren{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('kapper.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('kapper.agenda') }}" class="nav-link">
+    <span class="nav-icoon">📅</span> Agenda
+</a>
+<a href="{{ url_for('kapper.diensten') }}" class="nav-link">
+    <span class="nav-icoon">✂</span> Diensten
+</a>
+<a href="{{ url_for('kapper.beschikbaarheid') }}" class="nav-link actief">
+    <span class="nav-icoon">🕐</span> Beschikbaarheid
+</a>
+<a href="{{ url_for('kapper.profiel') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Beschikbaarheid beheren</h1>
+    <p>Stel in wanneer klanten een afspraak kunnen boeken</p>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for categorie, bericht in messages %}
+    <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+    {% endfor %}
+{% endwith %}
+
+<div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; align-items: start;">
+
+    <!-- Linker kolom: beide formulieren -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+
+        <!-- Formulier 1: Één datum -->
+        <div class="kaart">
+            <div class="kaart-titel">📅 Eén datum toevoegen</div>
+            <form method="POST" action="{{ url_for('kapper.beschikbaarheid_toevoegen') }}">
+
+                <div class="veld-groep">
+                    <label for="datum">Datum *</label>
+                    <input type="date" id="datum" name="datum" required>
+                </div>
+
+                <div class="veld-rij">
+                    <div class="veld-groep">
+                        <label for="starttijd">Starttijd *</label>
+                        <input type="time" id="starttijd" name="starttijd" value="09:00" required>
+                    </div>
+                    <div class="veld-groep">
+                        <label for="eindtijd">Eindtijd *</label>
+                        <input type="time" id="eindtijd" name="eindtijd" value="17:00" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primair">
+                    ➕ Toevoegen
+                </button>
+            </form>
+        </div>
+
+        <!-- Formulier 2: Herhalende beschikbaarheid -->
+        <div class="kaart">
+            <div class="kaart-titel">🔁 Meerdere datums toevoegen</div>
+            <p style="font-size:12px; color:var(--wit-55); margin-bottom:16px;">
+                Selecteer weekdagen en een periode — alle overeenkomende datums worden in één keer toegevoegd.
+            </p>
+
+            <form method="POST" action="{{ url_for('kapper.beschikbaarheid_herhaling') }}">
+
+                <!-- Weekdagen checkboxes -->
+                <div class="veld-groep">
+                    <label>Weekdagen *</label>
+                    <div class="dag-raster">
+                        {% set dagen = [
+                            ('maandag',   'Ma'),
+                            ('dinsdag',   'Di'),
+                            ('woensdag',  'Wo'),
+                            ('donderdag', 'Do'),
+                            ('vrijdag',   'Vr'),
+                            ('zaterdag',  'Za'),
+                            ('zondag',    'Zo')
+                        ] %}
+                        {% for dag_naam, dag_kort in dagen %}
+                        <div class="dag-item">
+                            <input type="checkbox" id="{{ dag_naam }}" name="{{ dag_naam }}"
+                                   value="1" class="dag-checkbox">
+                            <label for="{{ dag_naam }}" class="dag-label">{{ dag_kort }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Snelknoppen weekdagen -->
+                <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
+                    <button type="button" onclick="selecteerWerkdagen()"
+                            class="btn btn-secundair btn-klein">
+                        Ma–Vr
+                    </button>
+                    <button type="button" onclick="selecteerAlles()"
+                            class="btn btn-secundair btn-klein">
+                        Alle dagen
+                    </button>
+                    <button type="button" onclick="deselecteerAlles()"
+                            class="btn btn-secundair btn-klein">
+                        Wissen
+                    </button>
+                </div>
+
+                <!-- Datumrange -->
+                <div class="veld-rij">
+                    <div class="veld-groep">
+                        <label for="van_datum">Van datum *</label>
+                        <input type="date" id="van_datum" name="van_datum" required>
+                    </div>
+                    <div class="veld-groep">
+                        <label for="tot_datum">Tot datum *</label>
+                        <input type="date" id="tot_datum" name="tot_datum" required>
+                    </div>
+                </div>
+
+                <!-- Tijdslot -->
+                <div class="veld-rij">
+                    <div class="veld-groep">
+                        <label for="h_starttijd">Starttijd *</label>
+                        <input type="time" id="h_starttijd" name="starttijd" value="09:00" required>
+                    </div>
+                    <div class="veld-groep">
+                        <label for="h_eindtijd">Eindtijd *</label>
+                        <input type="time" id="h_eindtijd" name="eindtijd" value="17:00" required>
+                    </div>
+                </div>
+
+                <!-- Preview teller -->
+                <div id="preview" style="
+                    display:none;
+                    background: rgba(233,69,96,0.08);
+                    border: 1px solid rgba(233,69,96,0.25);
+                    border-radius: 10px;
+                    padding: 12px 16px;
+                    font-size: 13px;
+                    color: var(--wit-55);
+                    margin-bottom: 14px;">
+                    📅 <span id="preview-tekst"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primair">
+                    🔁 Alle datums toevoegen
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rechter kolom: overzicht -->
+    <div>
+        <div class="kaart-titel" style="font-size:15px; font-weight:700;
+             color:var(--rood); margin-bottom:16px;">
+            📅 Ingeplande beschikbaarheid ({{ beschikbaarheid | length }})
+        </div>
+
+        {% if beschikbaarheid %}
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for b in beschikbaarheid %}
+            <div style="
+                background: var(--wit-05);
+                border: 1px solid var(--rand);
+                border-radius: 12px;
+                padding: 14px 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;">
+
+                <div>
+                    <div style="font-size:15px; font-weight:600; color:var(--wit);">
+                        📅 {{ b.datum }}
+                    </div>
+                    <div style="font-size:13px; color:var(--wit-55); margin-top:3px;">
+                        🕐 {{ b.starttijd | string | truncate(5, true, '') }}
+                        – {{ b.eindtijd | string | truncate(5, true, '') }}
+                    </div>
+                </div>
+
+                <form method="POST"
+                      action="{{ url_for('kapper.beschikbaarheid_verwijderen', beschikbaarheid_id=b.beschikbaarheid_id) }}"
+                      onsubmit="return confirm('Beschikbaarheid verwijderen op {{ b.datum }}?')">
+                    <button type="submit" class="btn btn-gevaar btn-klein">
+                        🗑 Verwijderen
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="geen-data">
+            <div class="geen-icoon">📭</div>
+            <p>Nog geen beschikbaarheid ingepland.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<style>
+.dag-raster {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+    margin-bottom: 12px;
+}
+.dag-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dag-checkbox { display: none; }
+.dag-label {
+    width: 100%;
+    text-align: center;
+    padding: 8px 4px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.14);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--wit-55);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+}
+.dag-checkbox:checked + .dag-label {
+    background: linear-gradient(135deg, var(--rood), var(--rood-donker));
+    border-color: var(--rood);
+    color: white;
+}
+.dag-label:hover { border-color: var(--rood); color: var(--wit); }
+</style>
+
+<script>
+// Minimale datum = vandaag
+const vandaag = new Date().toISOString().split("T")[0];
+document.getElementById("datum").min = vandaag;
+document.getElementById("van_datum").min = vandaag;
+document.getElementById("tot_datum").min = vandaag;
+
+// Snelknoppen
+function selecteerWerkdagen() {
+    ["maandag","dinsdag","woensdag","donderdag","vrijdag"].forEach(d => {
+        document.getElementById(d).checked = true;
+    });
+    ["zaterdag","zondag"].forEach(d => {
+        document.getElementById(d).checked = false;
+    });
+    updatePreview();
+}
+
+function selecteerAlles() {
+    ["maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag","zondag"]
+        .forEach(d => document.getElementById(d).checked = true);
+    updatePreview();
+}
+
+function deselecteerAlles() {
+    ["maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag","zondag"]
+        .forEach(d => document.getElementById(d).checked = false);
+    updatePreview();
+}
+
+// Preview: tel hoeveel datums er worden toegevoegd
+function updatePreview() {
+    const vanDatum = document.getElementById("van_datum").value;
+    const totDatum = document.getElementById("tot_datum").value;
+    const dagNamen = ["maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag","zondag"];
+    const gekozen  = dagNamen.map((d,i) => document.getElementById(d).checked ? i : -1)
+                             .filter(i => i >= 0);
+
+    if (!vanDatum || !totDatum || gekozen.length === 0) {
+        document.getElementById("preview").style.display = "none";
+        return;
+    }
+
+    let start  = new Date(vanDatum);
+    let eind   = new Date(totDatum);
+    let aantal = 0;
+    let huidig = new Date(start);
+
+    while (huidig <= eind) {
+        if (gekozen.includes(huidig.getDay() === 0 ? 6 : huidig.getDay() - 1)) {
+            aantal++;
+        }
+        huidig.setDate(huidig.getDate() + 1);
+    }
+
+    const gekozenNamen = dagNamen.filter(d => document.getElementById(d).checked)
+        .map(d => d.charAt(0).toUpperCase() + d.slice(1, 2));
+
+    document.getElementById("preview-tekst").textContent =
+        `${aantal} dag(en) worden toegevoegd (${gekozenNamen.join(", ")})`;
+    document.getElementById("preview").style.display = "block";
+}
+
+// Luister naar wijzigingen
+["maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag","zondag"].forEach(d => {
+    document.getElementById(d).addEventListener("change", updatePreview);
+});
+document.getElementById("van_datum").addEventListener("change", updatePreview);
+document.getElementById("tot_datum").addEventListener("change", updatePreview);
+
+// Tot-datum altijd >= van-datum
+document.getElementById("van_datum").addEventListener("change", function() {
+    document.getElementById("tot_datum").min = this.value;
+});
+</script>
+
+{% endblock %}

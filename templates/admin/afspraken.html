@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Afsprakenbeheer{% endblock %}
+{% block pagina_titel %}Afsprakenbeheer{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('admin.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('admin.gebruikers') }}" class="nav-link">
+    <span class="nav-icoon">👥</span> Gebruikers
+</a>
+<a href="{{ url_for('admin.kappers') }}" class="nav-link">
+    <span class="nav-icoon">✂</span> Kappers
+</a>
+<a href="{{ url_for('admin.klanten') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Klanten
+</a>
+<a href="{{ url_for('admin.afspraken') }}" class="nav-link actief">
+    <span class="nav-icoon">📅</span> Afspraken
+</a>
+<a href="{{ url_for('admin.rapporten') }}" class="nav-link"><span class="nav-icoon">📊</span> Rapporten</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Afsprakenbeheer</h1>
+    <p>Overzicht van alle afspraken op het platform</p>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for categorie, bericht in messages %}
+    <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+    {% endfor %}
+{% endwith %}
+
+<!-- Zoek- en filterbalk -->
+<div class="kaart" style="margin-bottom: 22px;">
+    <form method="GET" action="{{ url_for('admin.afspraken') }}">
+        <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+
+            <div class="veld-groep" style="flex: 1; min-width: 220px; margin-bottom: 0;">
+                <label for="zoekterm">Zoeken</label>
+                <input type="text" id="zoekterm" name="zoekterm"
+                       placeholder="Naam, salon of dienst..."
+                       value="{{ zoekterm }}">
+            </div>
+
+            <div class="veld-groep" style="min-width: 140px; margin-bottom: 0;">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="" {% if status_filter == '' %}selected{% endif %}>Alle statussen</option>
+                    <option value="Gepland" {% if status_filter == 'Gepland' %}selected{% endif %}>Gepland</option>
+                    <option value="Voltooid" {% if status_filter == 'Voltooid' %}selected{% endif %}>Voltooid</option>
+                    <option value="Geannuleerd" {% if status_filter == 'Geannuleerd' %}selected{% endif %}>Geannuleerd</option>
+                </select>
+            </div>
+
+            <div class="veld-groep" style="min-width: 160px; margin-bottom: 0;">
+                <label for="kapper">Kapper</label>
+                <select id="kapper" name="kapper">
+                    <option value="" {% if kapper_filter == '' %}selected{% endif %}>Alle kappers</option>
+                    {% for k in kappers %}
+                    <option value="{{ k.kapper_id }}" {% if kapper_filter == k.kapper_id|string %}selected{% endif %}>
+                        {{ k.salon_naam }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primair"
+                    style="width: auto; padding: 11px 24px; margin-top: 0;">
+                🔍 Filteren
+            </button>
+
+            {% if zoekterm or status_filter or kapper_filter %}
+            <a href="{{ url_for('admin.afspraken') }}" class="btn btn-secundair"
+               style="padding: 11px 20px;">
+                ✖ Wissen
+            </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Resultaten -->
+<p style="font-size: 13px; color: var(--wit-55); margin-bottom: 14px;">
+    {{ afspraken | length }} afspraak(en) gevonden
+</p>
+
+<div class="tabel-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Datum & Tijd</th>
+                <th>Klant</th>
+                <th>Kapper</th>
+                <th>Dienst</th>
+                <th>Prijs</th>
+                <th>Status</th>
+                <th>Acties</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if afspraken %}
+                {% for a in afspraken %}
+                <tr>
+                    <td>#{{ a.afspraak_id }}</td>
+                    <td>
+                        <div style="font-size: 13px;">
+                            {{ a.datum.strftime('%d-%m-%Y') if a.datum else '—' }}<br>
+                            {{ a.starttijd }} - {{ a.eindtijd }}
+                        </div>
+                    </td>
+                    <td>{{ a.klant_voornaam }} {{ a.klant_achternaam }}</td>
+                    <td>
+                        <div style="font-size: 13px;">
+                            {{ a.kapper_voornaam }} {{ a.kapper_achternaam }}<br>
+                            <span style="color: var(--wit-55);">{{ a.salon_naam }}</span>
+                        </div>
+                    </td>
+                    <td>{{ a.dienst_naam }}</td>
+                    <td>€{{ "%.2f"|format(a.prijs) }}</td>
+                    <td>
+                        <span class="badge badge-{{ a.status.lower() }}">{{ a.status }}</span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 6px;">
+                            {% if a.status == 'Gepland' %}
+                            <form method="POST"
+                                  action="{{ url_for('admin.afspraak_annuleren', afspraak_id=a.afspraak_id) }}"
+                                  onsubmit="return confirm('Afspraak annuleren?')">
+                                <button type="submit" class="btn btn-klein"
+                                        style="background:rgba(230,126,34,0.15); color:#e67e22; border:1px solid rgba(230,126,34,0.3);">
+                                    ❌
+                                </button>
+                            </form>
+                            {% endif %}
+
+                            <form method="POST"
+                                  action="{{ url_for('admin.afspraak_verwijderen', afspraak_id=a.afspraak_id) }}"
+                                  onsubmit="return confirm('Afspraak permanent verwijderen? Dit kan niet ongedaan gemaakt worden!')">
+                                <button type="submit" class="btn btn-gevaar btn-klein">
+                                    🗑
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="8">
+                    <div class="geen-data">
+                        <div class="geen-icoon">📅</div>
+                        <p>Geen afspraken gevonden.</p>
+                    </div>
+                </td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

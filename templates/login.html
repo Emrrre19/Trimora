@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set geen_zijmenu = true %}
+
+{% block titel %}Trimora — Inloggen{% endblock %}
+
+{% block auth_inhoud %}
+<div class="auth-wrapper">
+    <div class="auth-kaart">
+
+        <!-- Logo -->
+        <div class="auth-logo">
+            <div class="icoon">✂</div>
+            <h1>Trimora</h1>
+            <p>Uw kappersbeheerplatform</p>
+        </div>
+
+        <hr class="auth-divider">
+
+        <!-- Foutmelding -->
+        {% if fout %}
+        <div class="alert alert-fout">⚠ {{ fout }}</div>
+        {% endif %}
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for categorie, bericht in messages %}
+            <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <!-- Formulier -->
+        <form method="POST" action="{{ url_for('auth.login') }}">
+
+            <div class="veld-groep">
+                <label for="username">Gebruikersnaam</label>
+                <input type="text" id="username" name="username"
+                       placeholder="Voer uw gebruikersnaam in"
+                       value="{{ request.form.get('username', '') }}"
+                       autofocus required>
+            </div>
+
+            <div class="veld-groep">
+                <label for="password">Wachtwoord</label>
+                <input type="password" id="password" name="password"
+                       placeholder="Voer uw wachtwoord in" required>
+            </div>
+
+            <button type="submit" class="btn btn-primair">Inloggen</button>
+        </form>
+
+        <div class="auth-footer">
+            Nog geen account? <a href="{{ url_for('auth.register') }}">Account aanmaken</a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

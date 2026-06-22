@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Mijn Profiel{% endblock %}
+{% block pagina_titel %}Profiel{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('kapper.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('kapper.agenda') }}" class="nav-link">
+    <span class="nav-icoon">📅</span> Agenda
+</a>
+<a href="{{ url_for('kapper.diensten') }}" class="nav-link">
+    <span class="nav-icoon">✂</span> Diensten
+</a>
+<a href="{{ url_for('kapper.beschikbaarheid') }}" class="nav-link">
+    <span class="nav-icoon">🕐</span> Beschikbaarheid
+</a>
+<a href="{{ url_for('kapper.profiel') }}" class="nav-link actief">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Mijn Profiel</h1>
+    <p>Pas uw salongegevens aan</p>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for categorie, bericht in messages %}
+    <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+    {% endfor %}
+{% endwith %}
+
+<!-- Statistieken -->
+<div class="stat-raster" style="margin-bottom: 24px;">
+    <div class="stat-kaart" style="border-left-color: var(--groen);">
+        <div class="stat-icoon">💶</div>
+        <div class="stat-waarde" style="color: var(--groen);">€ {{ "%.2f" | format(statistieken.totaal_omzet) }}</div>
+        <div class="stat-label">Totale omzet</div>
+    </div>
+    <div class="stat-kaart" style="border-left-color: var(--blauw);">
+        <div class="stat-icoon">👥</div>
+        <div class="stat-waarde" style="color: var(--blauw);">{{ statistieken.unieke_klanten }}</div>
+        <div class="stat-label">Unieke klanten</div>
+    </div>
+    <div class="stat-kaart" style="border-left-color: var(--oranje);">
+        <div class="stat-icoon">📅</div>
+        <div class="stat-waarde" style="color: var(--oranje);">{{ statistieken.totaal_bezoeken }}</div>
+        <div class="stat-label">Totaal bezoeken</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; align-items: start;">
+
+    <!-- Huidige info -->
+    <div class="kaart">
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:22px;">
+            <div style="
+                width:64px; height:64px; border-radius:50%;
+                background: linear-gradient(135deg, var(--rood), var(--rood-donker));
+                display:flex; align-items:center; justify-content:center;
+                font-size:24px; font-weight:700; color:white; flex-shrink:0;">
+                {{ session.get('voornaam','?')[0] | upper }}
+            </div>
+            <div>
+                <div style="font-size:18px; font-weight:700; color:var(--wit);">
+                    {{ kapper.voornaam }} {{ kapper.achternaam }}
+                </div>
+                <span class="badge badge-kapper" style="margin-top:4px; display:inline-block;">
+                    Kapper
+                </span>
+            </div>
+        </div>
+
+        <div class="info-rij">
+            <div class="info-label">📧 E-mail</div>
+            <div class="info-waarde">{{ kapper.email or '—' }}</div>
+        </div>
+        <div class="info-rij">
+            <div class="info-label">👤 Gebruikersnaam</div>
+            <div class="info-waarde">{{ kapper.username or '—' }}</div>
+        </div>
+        <div class="info-rij">
+            <div class="info-label">✂ Salon</div>
+            <div class="info-waarde">{{ kapper.salon_naam or '—' }}</div>
+        </div>
+        <div class="info-rij">
+            <div class="info-label">📞 Telefoon</div>
+            <div class="info-waarde">{{ kapper.telefoon or '—' }}</div>
+        </div>
+        <div class="info-rij">
+            <div class="info-label">📍 Adres</div>
+            <div class="info-waarde">{{ kapper.adres or '—' }}</div>
+        </div>
+    </div>
+
+    <!-- Wijzigformulier -->
+    <div class="kaart">
+        <div class="kaart-titel">✏️ Gegevens aanpassen</div>
+        <form method="POST" action="{{ url_for('kapper.profiel') }}">
+
+            <div class="veld-groep">
+                <label for="salon_naam">Salonnaam *</label>
+                <input type="text" id="salon_naam" name="salon_naam"
+                       value="{{ kapper.salon_naam or '' }}" required>
+            </div>
+
+            <div class="veld-groep">
+                <label for="telefoon">Telefoon</label>
+                <input type="tel" id="telefoon" name="telefoon"
+                       value="{{ kapper.telefoon or '' }}"
+                       placeholder="0470 00 00 00">
+            </div>
+
+            <div class="veld-groep">
+                <label for="adres">Adres</label>
+                <input type="text" id="adres" name="adres"
+                       value="{{ kapper.adres or '' }}"
+                       placeholder="Straat en nummer, gemeente">
+            </div>
+
+            <div class="veld-groep">
+                <label for="omschrijving">Omschrijving</label>
+                <textarea id="omschrijving" name="omschrijving"
+                          placeholder="Vertel klanten iets over uw salon..."
+                          style="min-height:100px;">{{ kapper.omschrijving or '' }}</textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primair">
+                💾 Opslaan
+            </button>
+        </form>
+    </div>
+
+</div>
+
+{% endblock %}

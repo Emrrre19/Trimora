@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Agenda {{ profiel.salon_naam }}{% endblock %}
+{% block pagina_titel %}Afspraak boeken{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('klant.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Home
+</a>
+<a href="{{ url_for('klant.afspraken') }}" class="nav-link">
+    <span class="nav-icoon">📅</span> Mijn afspraken
+</a>
+<a href="{{ url_for('zoek.zoek') }}" class="nav-link actief">
+    <span class="nav-icoon">🔍</span> Zoek kapper
+</a>
+<a href="{{ url_for('klant.profiel') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<!-- Terug knop -->
+<a href="{{ url_for('zoek.kapper_profiel', kapper_id=profiel.kapper_id) }}"
+   class="btn btn-secundair btn-klein" style="margin-bottom: 20px; display: inline-flex;">
+    ← Terug naar profiel
+</a>
+
+<!-- Kapper mini-header -->
+<div class="kaart" style="margin-bottom: 24px; padding: 18px 22px;">
+    <div style="display: flex; align-items: center; gap: 14px;">
+        <div style="
+            width: 48px; height: 48px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--rood), var(--rood-donker));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; font-weight: 700; color: white; flex-shrink: 0;">
+            {{ profiel.voornaam[0] | upper }}{{ profiel.achternaam[0] | upper }}
+        </div>
+        <div>
+            <div style="font-size: 15px; font-weight: 700; color: var(--wit);">
+                {{ profiel.voornaam }} {{ profiel.achternaam }}
+            </div>
+            <div style="font-size: 13px; color: var(--rood);">✂ {{ profiel.salon_naam }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Flash berichten -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for categorie, bericht in messages %}
+    <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+    {% endfor %}
+{% endwith %}
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start;">
+
+    <!-- ── Beschikbaarheid ── -->
+    <div>
+        <div class="kaart-titel" style="font-size:15px; font-weight:700;
+             color:var(--rood); margin-bottom:16px;">
+            📅 Beschikbare dagen
+        </div>
+
+        {% if beschikbaarheid %}
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for b in beschikbaarheid %}
+            <div style="
+                background: var(--wit-05);
+                border: 1px solid var(--rand);
+                border-radius: 12px;
+                padding: 14px 18px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;">
+                <div>
+                    <div style="font-size: 14px; font-weight: 600; color: var(--wit);">
+                        📅 {{ b.datum }}
+                    </div>
+                    <div style="font-size: 12px; color: var(--wit-55); margin-top: 3px;">
+                        🕐 {{ b.starttijd | string | truncate(5, true, '') }}
+                        – {{ b.eindtijd | string | truncate(5, true, '') }}
+                    </div>
+                </div>
+                <span class="badge badge-gepland">Beschikbaar</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="geen-data">
+            <div class="geen-icoon">📭</div>
+            <p>Geen beschikbaarheid ingepland.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ── Boekingsformulier ── -->
+    <div>
+        <div class="kaart-titel" style="font-size:15px; font-weight:700;
+             color:var(--rood); margin-bottom:16px;">
+            ✅ Afspraak boeken
+        </div>
+
+        <div class="kaart">
+            <form method="POST"
+                  action="{{ url_for('zoek.boek_afspraak', kapper_id=profiel.kapper_id) }}">
+
+                <!-- Dienst kiezen -->
+                <div class="veld-groep">
+                    <label for="dienst_id">Kies een dienst *</label>
+                    <select id="dienst_id" name="dienst_id" required>
+                        <option value="">— Selecteer een dienst —</option>
+                        {% for d in diensten %}
+                        <option value="{{ d.dienst_id }}">
+                            {{ d.naam }} — {{ d.duur_minuten }} min — € {{ "%.2f" | format(d.prijs | float) }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Datum kiezen -->
+                <div class="veld-groep">
+                    <label for="datum">Datum *</label>
+                    <input type="date" id="datum" name="datum"
+                           min="{{ today }}" required>
+                </div>
+
+                <!-- Uur kiezen -->
+                <div class="veld-groep">
+                    <label for="starttijd">Tijdstip *</label>
+                    <select id="starttijd" name="starttijd" required>
+                        <option value="">— Kies eerst een datum —</option>
+                    </select>
+                </div>
+
+                <!-- Samenvatting -->
+                <div id="samenvatting" style="display:none;
+                     background: rgba(233,69,96,0.08);
+                     border: 1px solid rgba(233,69,96,0.25);
+                     border-radius: 10px; padding: 14px;
+                     margin-bottom: 16px; font-size: 13px;">
+                    <div style="font-weight: 700; color: var(--rood); margin-bottom: 8px;">
+                        📋 Samenvatting
+                    </div>
+                    <div id="samenvatting-inhoud" style="color: var(--wit-55); line-height: 1.8;"></div>
+                </div>
+
+                <button type="submit" class="btn btn-primair">
+                    ✅ Bevestig afspraak
+                </button>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<!-- Beschikbaarheid als JSON voor JavaScript -->
+<script>
+const beschikbaarheid = {{ beschikbaarheid_json | tojson }};
+const diensten = {{ diensten_json | tojson }};
+
+const datumInput    = document.getElementById("datum");
+const starttijdSel  = document.getElementById("starttijd");
+const dienstSel     = document.getElementById("dienst_id");
+const samenvatting  = document.getElementById("samenvatting");
+const samenvattingI = document.getElementById("samenvatting-inhoud");
+
+// Zet min-datum op vandaag
+const vandaag = new Date().toISOString().split("T")[0];
+datumInput.min = vandaag;
+
+// Bij datumwijziging: tijdslots genereren
+datumInput.addEventListener("change", function () {
+    const gekozenDatum = this.value;
+    starttijdSel.innerHTML = '<option value="">— Selecteer een tijdstip —</option>';
+
+    // Zoek beschikbaarheid voor deze datum
+    const dag = beschikbaarheid.find(b => b.datum === gekozenDatum);
+
+    if (!dag) {
+        starttijdSel.innerHTML = '<option value="">Geen beschikbaarheid op deze dag</option>';
+        return;
+    }
+
+    // Genereer tijdslots per 30 minuten
+    const start = dag.starttijd.substring(0, 5);
+    const eind  = dag.eindtijd.substring(0, 5);
+
+    let huidige = start;
+    while (huidige < eind) {
+        const opt = document.createElement("option");
+        opt.value = huidige;
+        opt.textContent = huidige;
+        starttijdSel.appendChild(opt);
+
+        // +30 min
+        const [u, m] = huidige.split(":").map(Number);
+        const totaal = u * 60 + m + 30;
+        huidige = String(Math.floor(totaal / 60)).padStart(2, "0") + ":" +
+                  String(totaal % 60).padStart(2, "0");
+    }
+
+    updateSamenvatting();
+});
+
+// Samenvatting updaten bij wijziging
+dienstSel.addEventListener("change", updateSamenvatting);
+starttijdSel.addEventListener("change", updateSamenvatting);
+
+function updateSamenvatting() {
+    const datum    = datumInput.value;
+    const tijd     = starttijdSel.value;
+    const dienstId = dienstSel.value;
+
+    if (!datum || !tijd || !dienstId) {
+        samenvatting.style.display = "none";
+        return;
+    }
+
+    const dienst = diensten.find(d => String(d.dienst_id) === dienstId);
+    if (!dienst) return;
+
+    samenvattingI.innerHTML = `
+        <div>✂ <strong>${dienst.naam}</strong></div>
+        <div>📅 ${datum} om ${tijd}</div>
+        <div>🕐 Duur: ${dienst.duur_minuten} minuten</div>
+        <div>💶 Prijs: € ${parseFloat(dienst.prijs).toFixed(2)}</div>
+    `;
+    samenvatting.style.display = "block";
+}
+</script>
+
+{% endblock %}

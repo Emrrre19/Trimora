@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Rapportage{% endblock %}
+{% block pagina_titel %}Rapportage{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('admin.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('admin.gebruikers') }}" class="nav-link">
+    <span class="nav-icoon">👥</span> Gebruikers
+</a>
+<a href="{{ url_for('admin.kappers') }}" class="nav-link">
+    <span class="nav-icoon">✂</span> Kappers
+</a>
+<a href="{{ url_for('admin.klanten') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Klanten
+</a>
+<a href="{{ url_for('admin.afspraken') }}" class="nav-link">
+    <span class="nav-icoon">📅</span> Afspraken
+</a>
+<a href="{{ url_for('admin.rapporten') }}" class="nav-link actief">
+    <span class="nav-icoon">📊</span> Rapporten
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Rapportage</h1>
+    <p>Uitgebreide statistieken en analyses van het platform</p>
+</div>
+
+<!-- Kapper filter -->
+<div class="kaart" style="margin-bottom: 22px;">
+    <form method="GET" action="{{ url_for('admin.rapporten') }}">
+        <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+            <div class="veld-groep" style="min-width: 200px; margin-bottom: 0;">
+                <label for="kapper">Filter op kapper</label>
+                <select id="kapper" name="kapper">
+                    <option value="" {% if kapper_filter == '' %}selected{% endif %}>Alle kappers</option>
+                    {% for k in kappers %}
+                    <option value="{{ k.kapper_id }}" {% if kapper_filter == k.kapper_id|string %}selected{% endif %}>
+                        {{ k.salon_naam }} ({{ k.voornaam }} {{ k.achternaam }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primair"
+                    style="width: auto; padding: 11px 24px; margin-top: 0;">
+                🔍 Filteren
+            </button>
+
+            {% if kapper_filter %}
+            <a href="{{ url_for('admin.rapporten') }}" class="btn btn-secundair"
+               style="padding: 11px 20px;">
+                ✖ Wissen
+            </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+{% if kapper_filter %}
+<div class="alert alert-succes" style="margin-bottom: 22px;">
+    📊 Rapportage gefilterd op geselecteerde kapper
+    {% if rapportage.aantal_klanten_kapper is defined %}
+    — Aantal unieke klanten: <strong>{{ rapportage.aantal_klanten_kapper }}</strong>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Overzicht statistieken -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 30px;">
+    <div class="kaart" style="text-align: center;">
+        <div style="font-size: 48px; margin-bottom: 8px;">👥</div>
+        <div style="font-size: 36px; font-weight: bold; color: var(--accent);">{{ rapportage.totaal_klanten }}</div>
+        <div style="color: var(--wit-55);">Totaal klanten</div>
+    </div>
+
+    <div class="kaart" style="text-align: center;">
+        <div style="font-size: 48px; margin-bottom: 8px;">✂</div>
+        <div style="font-size: 36px; font-weight: bold; color: var(--accent);">{{ rapportage.totaal_kappers }}</div>
+        <div style="color: var(--wit-55);">Totaal kappers</div>
+    </div>
+
+    <div class="kaart" style="text-align: center;">
+        <div style="font-size: 48px; margin-bottom: 8px;">📅</div>
+        <div style="font-size: 36px; font-weight: bold; color: var(--accent);">
+            {{ rapportage.afspraken_per_status | sum(attribute='aantal') }}
+        </div>
+        <div style="color: var(--wit-55);">Totaal afspraken</div>
+    </div>
+
+    <div class="kaart" style="text-align: center;">
+        <div style="font-size: 48px; margin-bottom: 8px;">💰</div>
+        <div style="font-size: 36px; font-weight: bold; color: var(--accent);">
+            €{{ "%.2f"|format(rapportage.omzet_per_kapper | sum(attribute='totaal_omzet')) }}
+        </div>
+        <div style="color: var(--wit-55);">Totale omzet</div>
+    </div>
+</div>
+
+<!-- Afspraken per status -->
+<div class="kaart" style="margin-bottom: 30px;">
+    <div class="kaart-titel">📊 Afspraken per status</div>
+    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+        {% for status in rapportage.afspraken_per_status %}
+        <div style="flex: 1; min-width: 150px; padding: 20px; background: var(--donker-2); border-radius: 8px; text-align: center;">
+            <div style="font-size: 32px; font-weight: bold; color: var(--accent);">{{ status.aantal }}</div>
+            <div style="color: var(--wit-55);">{{ status.status }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Omzet per kapper -->
+<div class="kaart" style="margin-bottom: 30px;">
+    <div class="kaart-titel">💰 Omzet per kapper</div>
+    <div class="tabel-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Salon</th>
+                    <th>Kapper</th>
+                    <th>Aantal afspraken</th>
+                    <th>Totale omzet</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for kapper in rapportage.omzet_per_kapper %}
+                <tr>
+                    <td><strong>{{ kapper.salon_naam }}</strong></td>
+                    <td>{{ kapper.kapper_voornaam }} {{ kapper.kapper_achternaam }}</td>
+                    <td>{{ kapper.aantal_afspraken }}</td>
+                    <td style="font-weight: bold; color: var(--accent);">€{{ "%.2f"|format(kapper.totaal_omzet) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Populairste diensten -->
+<div class="kaart" style="margin-bottom: 30px;">
+    <div class="kaard-titel">⭐ Populairste diensten</div>
+    <div class="tabel-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Dienst</th>
+                    <th>Aantal boekingen</th>
+                    <th>Totale omzet</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dienst in rapportage.populaire_diensten %}
+                <tr>
+                    <td><span class="badge badge-primair">#{{ loop.index }}</span></td>
+                    <td><strong>{{ dienst.naam }}</strong></td>
+                    <td>{{ dienst.aantal_boekingen }}</td>
+                    <td>€{{ "%.2f"|format(dienst.totaal_omzet) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Afspraken per maand -->
+<div class="kaart">
+    <div class="kaart-titel">📈 Afspraken per maand (laatste 12 maanden)</div>
+    <div class="tabel-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Maand</th>
+                    <th>Totaal</th>
+                    <th>Voltooid</th>
+                    <th>Geannuleerd</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for maand in rapportage.afspraken_per_maand %}
+                <tr>
+                    <td><strong>{{ maand.maand }}</strong></td>
+                    <td>{{ maand.aantal }}</td>
+                    <td style="color: var(--succes);">{{ maand.voltooid }}</td>
+                    <td style="color: var(--gevaar);">{{ maand.geannuleerd }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Dashboard{% endblock %}
+{% block pagina_titel %}Home{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('klant.dashboard') }}" class="nav-link actief">
+    <span class="nav-icoon">🏠</span> Home
+</a>
+<a href="{{ url_for('klant.afspraken') }}" class="nav-link">
+    <span class="nav-icoon">📅</span> Mijn afspraken
+</a>
+<a href="{{ url_for('zoek.zoek') }}" class="nav-link">
+    <span class="nav-icoon">🔍</span> Zoek kapper
+</a>
+<a href="{{ url_for('klant.profiel') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<!-- Welkom -->
+<div class="pagina-header">
+    <h1>Welkom terug, {{ session.get('voornaam') }} 👋</h1>
+    <p>Hier is een overzicht van uw afspraken</p>
+</div>
+
+<!-- Statistieken -->
+<div class="stat-raster">
+    <a href="{{ url_for('klant.afspraken') }}" class="stat-kaart" style="border-left-color: var(--rood); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">📅</div>
+        <div class="stat-waarde" style="color: var(--rood);">{{ stats.totaal or 0 }}</div>
+        <div class="stat-label">Totaal afspraken</div>
+    </a>
+    <a href="{{ url_for('klant.afspraken') }}" class="stat-kaart" style="border-left-color: var(--blauw); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">🕐</div>
+        <div class="stat-waarde" style="color: var(--blauw);">{{ stats.gepland or 0 }}</div>
+        <div class="stat-label">Gepland</div>
+    </a>
+    <a href="{{ url_for('klant.afspraken') }}" class="stat-kaart" style="border-left-color: var(--groen); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">✅</div>
+        <div class="stat-waarde" style="color: var(--groen);">{{ stats.voltooid or 0 }}</div>
+        <div class="stat-label">Voltooid</div>
+    </a>
+    <a href="{{ url_for('klant.afspraken') }}" class="stat-kaart" style="border-left-color: var(--oranje); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">❌</div>
+        <div class="stat-waarde" style="color: var(--oranje);">{{ stats.geannuleerd or 0 }}</div>
+        <div class="stat-label">Geannuleerd</div>
+    </a>
+</div>
+
+<!-- Volgende afspraak -->
+<div class="kaart">
+    <div class="kaart-titel">📌 Volgende afspraak</div>
+
+    {% if volgende %}
+    <div class="afspraak-kaart">
+        <div class="afspraak-blok">
+            <div class="blok-icoon">📅</div>
+            <div class="blok-waarde">{{ volgende.datum }}</div>
+            <div class="blok-sub">om {{ volgende.starttijd | string | truncate(5, true, '') }}</div>
+        </div>
+        <div class="afspraak-scheiding"></div>
+        <div class="afspraak-blok">
+            <div class="blok-icoon">✂</div>
+            <div class="blok-waarde">{{ volgende.kapper_voornaam }} {{ volgende.kapper_achternaam }}</div>
+            <div class="blok-sub">{{ volgende.salon_naam }}</div>
+        </div>
+        <div class="afspraak-scheiding"></div>
+        <div class="afspraak-blok">
+            <div class="blok-icoon">💇</div>
+            <div class="blok-waarde">{{ volgende.dienst_naam }}</div>
+            <div class="blok-sub"><span class="badge badge-gepland">Gepland</span></div>
+        </div>
+    </div>
+    {% else %}
+    <div class="geen-data">
+        <div class="geen-icoon">📭</div>
+        <p>Geen geplande afspraken.<br>Boek een afspraak bij een kapper!</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

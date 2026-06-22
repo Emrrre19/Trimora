@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Diensten{% endblock %}
+{% block pagina_titel %}Diensten beheren{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('kapper.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('kapper.agenda') }}" class="nav-link">
+    <span class="nav-icoon">📅</span> Agenda
+</a>
+<a href="{{ url_for('kapper.diensten') }}" class="nav-link actief">
+    <span class="nav-icoon">✂</span> Diensten
+</a>
+<a href="{{ url_for('kapper.beschikbaarheid') }}" class="nav-link">
+    <span class="nav-icoon">🕐</span> Beschikbaarheid
+</a>
+<a href="{{ url_for('kapper.profiel') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Diensten beheren</h1>
+    <p>Voeg diensten toe, wijzig of verwijder ze</p>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for categorie, bericht in messages %}
+    <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+    {% endfor %}
+{% endwith %}
+
+<div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; align-items: start;">
+
+    <!-- Formulier: nieuwe dienst -->
+    <div class="kaart">
+        <div class="kaart-titel">➕ Nieuwe dienst toevoegen</div>
+        <form method="POST" action="{{ url_for('kapper.dienst_toevoegen') }}">
+
+            <div class="veld-groep">
+                <label for="naam">Naam *</label>
+                <input type="text" id="naam" name="naam"
+                       placeholder="bv. Herenknipbeurt" required>
+            </div>
+
+            <div class="veld-groep">
+                <label for="beschrijving">Beschrijving</label>
+                <textarea id="beschrijving" name="beschrijving"
+                          placeholder="Korte omschrijving..." style="min-height:70px;"></textarea>
+            </div>
+
+            <div class="veld-rij">
+                <div class="veld-groep">
+                    <label for="duur_minuten">Duur (minuten) *</label>
+                    <input type="number" id="duur_minuten" name="duur_minuten"
+                           min="5" max="240" value="30" required>
+                </div>
+                <div class="veld-groep">
+                    <label for="prijs">Prijs (€) *</label>
+                    <input type="number" id="prijs" name="prijs"
+                           min="0" step="0.01" value="0.00" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primair">
+                ➕ Toevoegen
+            </button>
+        </form>
+    </div>
+
+    <!-- Overzicht diensten -->
+    <div>
+        <div class="kaart-titel" style="font-size:15px; font-weight:700;
+             color:var(--rood); margin-bottom:16px;">
+            ✂ Mijn diensten ({{ diensten | length }})
+        </div>
+
+        {% if diensten %}
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            {% for d in diensten %}
+            <div style="
+                background: var(--wit-05);
+                border: 1px solid var(--rand);
+                border-radius: 12px;
+                padding: 16px 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 16px;">
+
+                <div style="flex: 1;">
+                    <div style="font-size:15px; font-weight:600; color:var(--wit);">
+                        {{ d.naam }}
+                    </div>
+                    {% if d.beschrijving %}
+                    <div style="font-size:12px; color:var(--wit-55); margin-top:3px;">
+                        {{ d.beschrijving }}
+                    </div>
+                    {% endif %}
+                    <div style="display:flex; gap:16px; margin-top:8px;">
+                        <span style="font-size:12px; color:var(--wit-55);">
+                            🕐 {{ d.duur_minuten }} min
+                        </span>
+                        <span style="font-size:14px; font-weight:700; color:var(--rood);">
+                            € {{ "%.2f" | format(d.prijs | float) }}
+                        </span>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:8px; flex-shrink:0;">
+                    <a href="{{ url_for('kapper.dienst_wijzigen', dienst_id=d.dienst_id) }}"
+                       class="btn btn-secundair btn-klein">
+                        ✏️ Wijzigen
+                    </a>
+                    <form method="POST"
+                          action="{{ url_for('kapper.dienst_verwijderen', dienst_id=d.dienst_id) }}"
+                          onsubmit="return confirm('Dienst \'{{ d.naam }}\' verwijderen?')">
+                        <button type="submit" class="btn btn-gevaar btn-klein">
+                            🗑 Verwijderen
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="geen-data">
+            <div class="geen-icoon">✂</div>
+            <p>Nog geen diensten toegevoegd.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+{% endblock %}

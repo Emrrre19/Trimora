@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Kapper Dashboard{% endblock %}
+{% block pagina_titel %}Dashboard{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('kapper.dashboard') }}" class="nav-link actief">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('kapper.agenda') }}" class="nav-link">
+    <span class="nav-icoon">📅</span> Agenda
+</a>
+<a href="{{ url_for('kapper.diensten') }}" class="nav-link">
+    <span class="nav-icoon">✂</span> Diensten
+</a>
+<a href="{{ url_for('kapper.beschikbaarheid') }}" class="nav-link">
+    <span class="nav-icoon">🕐</span> Beschikbaarheid
+</a>
+<a href="{{ url_for('kapper.profiel') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Welkom terug, {{ session.get('voornaam') }} 👋</h1>
+    <p>{{ kapper.salon_naam }} — overzicht van vandaag</p>
+</div>
+
+<!-- Statistieken -->
+<div class="stat-raster">
+    <a href="{{ url_for('kapper.agenda') }}" class="stat-kaart" style="border-left-color: var(--rood); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">📅</div>
+        <div class="stat-waarde" style="color: var(--rood);">{{ stats.vandaag or 0 }}</div>
+        <div class="stat-label">Afspraken vandaag</div>
+    </a>
+    <a href="{{ url_for('kapper.agenda') }}" class="stat-kaart" style="border-left-color: var(--blauw); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">📆</div>
+        <div class="stat-waarde" style="color: var(--blauw);">{{ stats.deze_week or 0 }}</div>
+        <div class="stat-label">Deze week</div>
+    </a>
+    <a href="{{ url_for('kapper.agenda') }}" class="stat-kaart" style="border-left-color: var(--groen); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">👥</div>
+        <div class="stat-waarde" style="color: var(--groen);">{{ stats.unieke_klanten or 0 }}</div>
+        <div class="stat-label">Unieke klanten</div>
+    </a>
+    <a href="{{ url_for('kapper.agenda') }}" class="stat-kaart" style="border-left-color: var(--oranje); text-decoration: none; cursor: pointer;">
+        <div class="stat-icoon">✅</div>
+        <div class="stat-waarde" style="color: var(--oranje);">{{ stats.voltooid or 0 }}</div>
+        <div class="stat-label">Voltooid totaal</div>
+    </a>
+</div>
+
+<!-- Afspraken vandaag -->
+<div class="kaart">
+    <div class="kaart-titel">📅 Afspraken vandaag</div>
+
+    {% if vandaag %}
+    <div class="tabel-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tijdstip</th>
+                    <th>Klant</th>
+                    <th>Dienst</th>
+                    <th>Status</th>
+                    <th>Actie</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in vandaag %}
+                <tr>
+                    <td>{{ a.starttijd | string | truncate(5, true, '') }} – {{ a.eindtijd | string | truncate(5, true, '') }}</td>
+                    <td>{{ a.klant_voornaam }} {{ a.klant_achternaam }}</td>
+                    <td>{{ a.dienst_naam }}</td>
+                    <td>
+                        <span class="badge
+                            {% if a.status == 'Gepland' %}badge-gepland
+                            {% elif a.status == 'Voltooid' %}badge-voltooid
+                            {% else %}badge-geannuleerd{% endif %}">
+                            {{ a.status }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if a.status == 'Gepland' %}
+                        <form method="POST" action="{{ url_for('kapper.wijzig_status', afspraak_id=a.afspraak_id, status='Voltooid') }}"
+                              style="display:inline;">
+                            <button type="submit" class="btn btn-klein"
+                                    style="background:rgba(46,204,113,0.15);color:#2ecc71;border:1px solid rgba(46,204,113,0.3);">
+                                ✅ Voltooid
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="geen-data">
+        <div class="geen-icoon">📭</div>
+        <p>Geen afspraken vandaag.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

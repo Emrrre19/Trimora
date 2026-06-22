@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Kappersbeheer{% endblock %}
+{% block pagina_titel %}Kappersbeheer{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('admin.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('admin.gebruikers') }}" class="nav-link">
+    <span class="nav-icoon">👥</span> Gebruikers
+</a>
+<a href="{{ url_for('admin.kappers') }}" class="nav-link actief">
+    <span class="nav-icoon">✂</span> Kappers
+</a>
+<a href="{{ url_for('admin.klanten') }}" class="nav-link"><span class="nav-icoon">👤</span> Klanten</a>
+<a href="{{ url_for('admin.afspraken') }}" class="nav-link"><span class="nav-icoon">📅</span> Afspraken</a>
+<a href="{{ url_for('admin.rapporten') }}" class="nav-link"><span class="nav-icoon">📊</span> Rapporten</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Kappersbeheer</h1>
+    <p>Overzicht van alle kappers op het platform</p>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for categorie, bericht in messages %}
+    <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+    {% endfor %}
+{% endwith %}
+
+<!-- Zoek- en actiebalk -->
+<div class="kaart" style="margin-bottom: 22px;">
+    <form method="GET" action="{{ url_for('admin.kappers') }}">
+        <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+
+            <div class="veld-groep" style="flex: 1; min-width: 220px; margin-bottom: 0;">
+                <label for="zoekterm">Zoeken</label>
+                <input type="text" id="zoekterm" name="zoekterm"
+                       placeholder="Salonnaam, adres of naam..."
+                       value="{{ zoekterm }}">
+            </div>
+
+            <button type="submit" class="btn btn-primair"
+                    style="width: auto; padding: 11px 24px; margin-top: 0;">
+                🔍 Filteren
+            </button>
+
+            {% if zoekterm %}
+            <a href="{{ url_for('admin.kappers') }}" class="btn btn-secundair"
+               style="padding: 11px 20px;">
+                ✖ Wissen
+            </a>
+            {% endif %}
+
+            <a href="{{ url_for('admin.kapper_toevoegen') }}" class="btn btn-succes"
+               style="padding: 11px 24px; margin-left: auto;">
+                ➕ Kapper toevoegen
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Resultaten -->
+<p style="font-size: 13px; color: var(--wit-55); margin-bottom: 14px;">
+    {{ kappers | length }} kapper(s) gevonden
+</p>
+
+<div class="tabel-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Salonnaam</th>
+                <th>Kapper</th>
+                <th>Contact</th>
+                <th>Adres</th>
+                <th>Acties</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if kappers %}
+                {% for k in kappers %}
+                <tr>
+                    <td>#{{ k.kapper_id }}</td>
+                    <td><strong>{{ k.salon_naam }}</strong></td>
+                    <td>{{ k.voornaam }} {{ k.achternaam }}</td>
+                    <td>
+                        <div style="font-size: 13px;">
+                            {{ k.email }}<br>
+                            {{ k.telefoon or '—' }}
+                        </div>
+                    </td>
+                    <td>{{ k.adres or '—' }}</td>
+                    <td>
+                        <div style="display: flex; gap: 6px;">
+                            <a href="{{ url_for('admin.kapper_wijzigen', kapper_id=k.kapper_id) }}"
+                               class="btn btn-secundair btn-klein">
+                                ✏️
+                            </a>
+
+                            <form method="POST"
+                                  action="{{ url_for('admin.kapper_verwijderen', kapper_id=k.kapper_id) }}"
+                                  onsubmit="return confirm('Kapper {{ k.salon_naam }} permanent verwijderen? Dit kan niet ongedaan gemaakt worden! Alle diensten, beschikbaarheid en afspraken worden ook verwijderd.')">
+                                <button type="submit" class="btn btn-gevaar btn-klein">
+                                    🗑
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="6">
+                    <div class="geen-data">
+                        <div class="geen-icoon">✂</div>
+                        <p>Geen kappers gevonden.</p>
+                    </div>
+                </td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

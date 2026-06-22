@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Klant wijzigen{% endblock %}
+{% block pagina_titel %}Klant wijzigen{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('admin.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('admin.gebruikers') }}" class="nav-link">
+    <span class="nav-icoon">👥</span> Gebruikers
+</a>
+<a href="{{ url_for('admin.kappers') }}" class="nav-link">
+    <span class="nav-icoon">✂</span> Kappers
+</a>
+<a href="{{ url_for('admin.klanten') }}" class="nav-link actief">
+    <span class="nav-icoon">👤</span> Klanten
+</a>
+<a href="{{ url_for('admin.afspraken') }}" class="nav-link"><span class="nav-icoon">📅</span> Afspraken</a>
+<a href="{{ url_for('admin.rapporten') }}" class="nav-link"><span class="nav-icoon">📊</span> Rapporten</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<a href="{{ url_for('admin.klanten') }}" class="btn btn-secundair btn-klein"
+   style="margin-bottom:20px; display:inline-flex;">
+    ← Terug naar klanten
+</a>
+
+<div class="kaart" style="max-width: 540px;">
+    <div class="kaart-titel">✏️ Klant #{{ klant.klant_id }} wijzigen</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for categorie, bericht in messages %}
+        <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        <div class="veld-rij">
+            <div class="veld-groep">
+                <label for="voornaam">Voornaam *</label>
+                <input type="text" id="voornaam" name="voornaam"
+                       value="{{ klant.voornaam }}" required>
+            </div>
+            <div class="veld-groep">
+                <label for="achternaam">Achternaam *</label>
+                <input type="text" id="achternaam" name="achternaam"
+                       value="{{ klant.achternaam }}" required>
+            </div>
+        </div>
+
+        <div class="veld-groep">
+            <label for="username">Gebruikersnaam *</label>
+            <input type="text" id="username" name="username"
+                   value="{{ klant.username }}" required>
+        </div>
+
+        <div class="veld-groep">
+            <label for="email">E-mailadres *</label>
+            <input type="email" id="email" name="email"
+                   value="{{ klant.email }}" required>
+        </div>
+
+        <hr class="auth-divider" style="margin: 18px 0;">
+
+        <div class="veld-groep">
+            <label for="password">Nieuw wachtwoord</label>
+            <input type="password" id="password" name="password"
+                   placeholder="Laat leeg om wachtwoord ongewijzigd te laten">
+        </div>
+
+        <hr class="auth-divider" style="margin: 18px 0;">
+
+        <div class="veld-groep">
+            <label for="telefoon">Telefoon</label>
+            <input type="text" id="telefoon" name="telefoon"
+                   value="{{ klant.telefoon or '' }}" placeholder="0470 12 34 56">
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top: 8px;">
+            <button type="submit" class="btn btn-primair">
+                💾 Opslaan
+            </button>
+            <a href="{{ url_for('admin.klanten') }}" class="btn btn-secundair">
+                Annuleren
+            </a>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

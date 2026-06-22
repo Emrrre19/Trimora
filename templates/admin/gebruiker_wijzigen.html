@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Gebruiker wijzigen{% endblock %}
+{% block pagina_titel %}Gebruiker wijzigen{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('admin.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('admin.gebruikers') }}" class="nav-link actief">
+    <span class="nav-icoon">👥</span> Gebruikers
+</a>
+<a href="{{ url_for('admin.kappers') }}" class="nav-link"><span class="nav-icoon">✂</span> Kappers</a>
+<a href="{{ url_for('admin.klanten') }}" class="nav-link"><span class="nav-icoon">👤</span> Klanten</a>
+<a href="{{ url_for('admin.afspraken') }}" class="nav-link"><span class="nav-icoon">📅</span> Afspraken</a>
+<a href="{{ url_for('admin.rapporten') }}" class="nav-link"><span class="nav-icoon">📊</span> Rapporten</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<a href="{{ url_for('admin.gebruikers') }}" class="btn btn-secundair btn-klein"
+   style="margin-bottom:20px; display:inline-flex;">
+    ← Terug naar gebruikers
+</a>
+
+<div class="kaart" style="max-width: 540px;">
+    <div class="kaart-titel">✏️ Gebruiker #{{ gebruiker.user_id }} wijzigen</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for categorie, bericht in messages %}
+        <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div style="margin-bottom: 18px;">
+        <span class="badge badge-{{ gebruiker.role }}">{{ gebruiker.role | capitalize }}</span>
+        <span style="font-size:12px; color:var(--wit-30); margin-left:8px;">
+            Aangemaakt op {{ gebruiker.created_at.strftime('%d-%m-%Y') if gebruiker.created_at else '—' }}
+        </span>
+    </div>
+
+    <form method="POST">
+        <div class="veld-rij">
+            <div class="veld-groep">
+                <label for="voornaam">Voornaam *</label>
+                <input type="text" id="voornaam" name="voornaam"
+                       value="{{ gebruiker.voornaam }}" required>
+            </div>
+            <div class="veld-groep">
+                <label for="achternaam">Achternaam *</label>
+                <input type="text" id="achternaam" name="achternaam"
+                       value="{{ gebruiker.achternaam }}" required>
+            </div>
+        </div>
+
+        <div class="veld-groep">
+            <label for="username">Gebruikersnaam *</label>
+            <input type="text" id="username" name="username"
+                   value="{{ gebruiker.username }}" required>
+        </div>
+
+        <div class="veld-groep">
+            <label for="email">E-mailadres *</label>
+            <input type="email" id="email" name="email"
+                   value="{{ gebruiker.email }}" required>
+        </div>
+
+        <hr class="auth-divider" style="margin: 18px 0;">
+
+        <div class="veld-groep">
+            <label for="password">Nieuw wachtwoord</label>
+            <input type="password" id="password" name="password"
+                   placeholder="Laat leeg om wachtwoord ongewijzigd te laten">
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top: 8px;">
+            <button type="submit" class="btn btn-primair">
+                💾 Opslaan
+            </button>
+            <a href="{{ url_for('admin.gebruikers') }}" class="btn btn-secundair">
+                Annuleren
+            </a>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

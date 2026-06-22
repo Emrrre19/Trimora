@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — {{ profiel.salon_naam }}{% endblock %}
+{% block pagina_titel %}Kapperprofiel{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('klant.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Home
+</a>
+<a href="{{ url_for('klant.afspraken') }}" class="nav-link">
+    <span class="nav-icoon">📅</span> Mijn afspraken
+</a>
+<a href="{{ url_for('zoek.zoek') }}" class="nav-link actief">
+    <span class="nav-icoon">🔍</span> Zoek kapper
+</a>
+<a href="{{ url_for('klant.profiel') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<!-- Terug knop -->
+<a href="{{ url_for('zoek.zoek') }}" class="btn btn-secundair btn-klein"
+   style="margin-bottom: 20px; display: inline-flex;">
+    ← Terug naar zoeken
+</a>
+
+<!-- Profielkaart -->
+<div class="kaart" style="margin-bottom: 22px;">
+    <div style="display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap;">
+
+        <!-- Avatar -->
+        <div style="
+            width: 80px; height: 80px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--rood), var(--rood-donker));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; font-weight: 700; color: white; flex-shrink: 0;">
+            {{ profiel.voornaam[0] | upper }}{{ profiel.achternaam[0] | upper }}
+        </div>
+
+        <!-- Info -->
+        <div style="flex: 1;">
+            <h2 style="font-size: 22px; font-weight: 700; color: var(--wit); margin-bottom: 4px;">
+                {{ profiel.voornaam }} {{ profiel.achternaam }}
+            </h2>
+            <div style="font-size: 15px; color: var(--rood); font-weight: 600; margin-bottom: 12px;">
+                ✂ {{ profiel.salon_naam }}
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                {% if profiel.adres %}
+                <div style="font-size: 13px; color: var(--wit-55);">
+                    📍 {{ profiel.adres }}
+                </div>
+                {% endif %}
+                {% if profiel.telefoon %}
+                <div style="font-size: 13px; color: var(--wit-55);">
+                    📞 {{ profiel.telefoon }}
+                </div>
+                {% endif %}
+                {% if profiel.email %}
+                <div style="font-size: 13px; color: var(--wit-55);">
+                    📧 {{ profiel.email }}
+                </div>
+                {% endif %}
+            </div>
+
+            {% if profiel.omschrijving %}
+            <p style="margin-top: 14px; font-size: 13px; color: var(--wit-55);
+                      line-height: 1.6; border-top: 1px solid var(--rand); padding-top: 12px;">
+                {{ profiel.omschrijving }}
+            </p>
+            {% endif %}
+        </div>
+
+        <!-- Boek knop -->
+        <a href="{{ url_for('zoek.kapper_agenda', kapper_id=profiel.kapper_id) }}"
+           class="btn btn-primair" style="width: auto; padding: 12px 24px;">
+            📅 Afspraak boeken
+        </a>
+    </div>
+</div>
+
+<!-- Diensten -->
+<div class="kaart-titel" style="font-size:15px; font-weight:700;
+     color:var(--rood); margin-bottom:16px;">
+    ✂ Diensten
+</div>
+
+{% if diensten %}
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px;">
+    {% for d in diensten %}
+    <div style="
+        background: var(--wit-05);
+        border: 1px solid var(--rand);
+        border-radius: 12px;
+        padding: 18px;">
+        <div style="font-size: 15px; font-weight: 600; color: var(--wit); margin-bottom: 6px;">
+            {{ d.naam }}
+        </div>
+        {% if d.beschrijving %}
+        <div style="font-size: 12px; color: var(--wit-55); margin-bottom: 10px;">
+            {{ d.beschrijving }}
+        </div>
+        {% endif %}
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 12px; color: var(--wit-55);">
+                🕐 {{ d.duur_minuten }} min
+            </span>
+            <span style="font-size: 16px; font-weight: 700; color: var(--rood);">
+                € {{ "%.2f" | format(d.prijs | float) }}
+            </span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="geen-data">
+    <div class="geen-icoon">✂</div>
+    <p>Geen diensten gevonden.</p>
+</div>
+{% endif %}
+
+{% endblock %}

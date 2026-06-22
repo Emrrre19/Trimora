@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% set geen_zijmenu = true %}
+
+{% block titel %}Trimora — Account aanmaken{% endblock %}
+
+{% block auth_inhoud %}
+<div class="auth-wrapper">
+    <div class="auth-kaart" style="max-width: 520px;">
+
+        <!-- Logo -->
+        <div class="auth-logo">
+            <div class="icoon">✂</div>
+            <h1>Account aanmaken</h1>
+            <p>Maak een gratis Trimora-account aan</p>
+        </div>
+
+        <hr class="auth-divider">
+
+        <!-- Fout- of succesbericht -->
+        {% if fout %}
+        <div class="alert alert-fout">⚠ {{ fout }}</div>
+        {% endif %}
+        {% if succes %}
+        <div class="alert alert-succes">✅ {{ succes }}</div>
+        {% endif %}
+
+        <!-- Formulier -->
+        <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm">
+
+            <!-- Rolkeuze toggle -->
+            <div class="rol-toggle" style="margin-bottom: 22px;">
+                <input type="radio" id="rol-klant" name="rol" value="klant"
+                       {% if request.form.get('rol','klant') == 'klant' %}checked{% endif %}>
+                <label for="rol-klant">👤 Klant</label>
+
+                <input type="radio" id="rol-kapper" name="rol" value="kapper"
+                       {% if request.form.get('rol') == 'kapper' %}checked{% endif %}>
+                <label for="rol-kapper">✂ Kapper</label>
+            </div>
+
+            <!-- Naam -->
+            <div class="veld-rij">
+                <div class="veld-groep">
+                    <label for="voornaam">Voornaam *</label>
+                    <input type="text" id="voornaam" name="voornaam"
+                           placeholder="Voornaam"
+                           value="{{ request.form.get('voornaam', '') }}" required>
+                </div>
+                <div class="veld-groep">
+                    <label for="achternaam">Achternaam *</label>
+                    <input type="text" id="achternaam" name="achternaam"
+                           placeholder="Achternaam"
+                           value="{{ request.form.get('achternaam', '') }}" required>
+                </div>
+            </div>
+
+            <!-- Gebruikersnaam -->
+            <div class="veld-groep">
+                <label for="username">Gebruikersnaam *</label>
+                <input type="text" id="username" name="username"
+                       placeholder="Kies een gebruikersnaam"
+                       value="{{ request.form.get('username', '') }}" required>
+            </div>
+
+            <!-- E-mail -->
+            <div class="veld-groep">
+                <label for="email">E-mailadres *</label>
+                <input type="email" id="email" name="email"
+                       placeholder="uw@email.be"
+                       value="{{ request.form.get('email', '') }}" required>
+            </div>
+
+            <!-- Wachtwoord -->
+            <div class="veld-rij">
+                <div class="veld-groep">
+                    <label for="password">Wachtwoord *</label>
+                    <input type="password" id="password" name="password"
+                           placeholder="Min. 8 tekens" required>
+                </div>
+                <div class="veld-groep">
+                    <label for="herhaal_password">Herhaal wachtwoord *</label>
+                    <input type="password" id="herhaal_password" name="herhaal_password"
+                           placeholder="Herhaal wachtwoord" required>
+                </div>
+            </div>
+
+            <!-- Telefoon -->
+            <div class="veld-groep">
+                <label for="telefoon">Telefoon</label>
+                <input type="tel" id="telefoon" name="telefoon"
+                       placeholder="0470 00 00 00 (optioneel)"
+                       value="{{ request.form.get('telefoon', '') }}">
+            </div>
+
+            <!-- ── Extra velden voor kapper ── -->
+            <div class="kapper-velden {% if request.form.get('rol') == 'kapper' %}zichtbaar{% endif %}"
+                 id="kapperVelden">
+
+                <hr class="auth-divider">
+                <p style="font-size:13px; font-weight:700; color:var(--rood); margin-bottom:14px;">
+                    Salongegevens
+                </p>
+
+                <div class="veld-groep">
+                    <label for="salon_naam">Salonnaam *</label>
+                    <input type="text" id="salon_naam" name="salon_naam"
+                           placeholder="Naam van uw salon"
+                           value="{{ request.form.get('salon_naam', '') }}">
+                </div>
+
+                <div class="veld-groep">
+                    <label for="kapper_telefoon">Telefoon salon</label>
+                    <input type="tel" id="kapper_telefoon" name="kapper_telefoon"
+                           placeholder="0470 00 00 00"
+                           value="{{ request.form.get('kapper_telefoon', '') }}">
+                </div>
+
+                <div class="veld-groep">
+                    <label for="adres">Adres *</label>
+                    <input type="text" id="adres" name="adres"
+                           placeholder="Straat en nummer, gemeente"
+                           value="{{ request.form.get('adres', '') }}">
+                </div>
+
+                <div class="veld-groep">
+                    <label for="omschrijving">Omschrijving</label>
+                    <textarea id="omschrijving" name="omschrijving"
+                              placeholder="Vertel klanten iets over uw salon...">{{ request.form.get('omschrijving', '') }}</textarea>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primair" style="margin-top:10px;">
+                Account aanmaken
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            Al een account? <a href="{{ url_for('auth.login') }}">Inloggen</a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

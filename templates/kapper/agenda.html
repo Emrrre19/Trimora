@@ -1,0 +1,923 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Agenda{% endblock %}
+{% block pagina_titel %}Agenda{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('kapper.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('kapper.agenda') }}" class="nav-link actief">
+    <span class="nav-icoon">📅</span> Agenda
+</a>
+<a href="{{ url_for('kapper.diensten') }}" class="nav-link">
+    <span class="nav-icoon">✂</span> Diensten
+</a>
+<a href="{{ url_for('kapper.beschikbaarheid') }}" class="nav-link">
+    <span class="nav-icoon">🕐</span> Beschikbaarheid
+</a>
+<a href="{{ url_for('kapper.profiel') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for categorie, bericht in messages %}
+    <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+    {% endfor %}
+{% endwith %}
+
+<!-- Outlook-style Calendar Layout -->
+<div class="outlook-calendar">
+    <!-- Sidebar met minikalender -->
+    <div class="calendar-sidebar">
+        <div class="mini-calendar">
+            <div class="mini-calendar-header">
+                <button onclick="navigateMonth(-1)" class="mini-nav-btn">‹</button>
+                <span id="mini-calendar-title"></span>
+                <button onclick="navigateMonth(1)" class="mini-nav-btn">›</button>
+            </div>
+            <div class="mini-calendar-days">
+                <div class="mini-day-name">Ma</div>
+                <div class="mini-day-name">Di</div>
+                <div class="mini-day-name">Wo</div>
+                <div class="mini-day-name">Do</div>
+                <div class="mini-day-name">Vr</div>
+                <div class="mini-day-name">Za</div>
+                <div class="mini-day-name">Zo</div>
+            </div>
+            <div id="mini-calendar-body" class="mini-calendar-body"></div>
+        </div>
+
+        <div class="sidebar-section">
+            <h3>Afspraken vandaag</h3>
+            <div id="today-appointments"></div>
+        </div>
+    </div>
+
+    <!-- Main Calendar Area -->
+    <div class="calendar-main">
+        <!-- Calendar Toolbar -->
+        <div class="calendar-toolbar">
+            <div class="toolbar-left">
+                <button onclick="navigatePeriod(-1)" class="toolbar-btn">
+                    <span class="toolbar-icon">◀</span>
+                </button>
+                <button onclick="navigatePeriod(1)" class="toolbar-btn">
+                    <span class="toolbar-icon">▶</span>
+                </button>
+                <button onclick="goToToday()" class="toolbar-btn toolbar-today">Vandaag</button>
+                <span id="current-period-label" class="period-label"></span>
+            </div>
+            <div class="toolbar-right">
+                <div class="view-selector">
+                    <button onclick="setView('day')" id="btn-day" class="view-btn">Dag</button>
+                    <button onclick="setView('week')" id="btn-week" class="view-btn active">Week</button>
+                    <button onclick="setView('month')" id="btn-month" class="view-btn">Maand</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calendar Container -->
+        <div id="calendar-container" class="calendar-container">
+            <!-- Week/Day View -->
+            <div id="time-grid-view" class="time-grid-view">
+                <div id="calendar-header" class="calendar-header">
+                    <div class="time-column-header"></div>
+                    <div class="day-column-header" data-day="0">Ma</div>
+                    <div class="day-column-header" data-day="1">Di</div>
+                    <div class="day-column-header" data-day="2">Wo</div>
+                    <div class="day-column-header" data-day="3">Do</div>
+                    <div class="day-column-header" data-day="4">Vr</div>
+                    <div class="day-column-header" data-day="5">Za</div>
+                    <div class="day-column-header" data-day="6">Zo</div>
+                </div>
+                <div id="calendar-body" class="calendar-body">
+                    <!-- Tijdsloten worden hier dynamisch gegenereerd -->
+                </div>
+            </div>
+
+            <!-- Month View -->
+            <div id="month-view" class="month-view" style="display: none;">
+                <div class="month-header">
+                    <div class="month-day-name">Ma</div>
+                    <div class="month-day-name">Di</div>
+                    <div class="month-day-name">Wo</div>
+                    <div class="month-day-name">Do</div>
+                    <div class="month-day-name">Vr</div>
+                    <div class="month-day-name">Za</div>
+                    <div class="month-day-name">Zo</div>
+                </div>
+                <div id="month-body" class="month-body"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Outlook-style Calendar Layout */
+.outlook-calendar {
+    display: flex;
+    gap: 20px;
+    height: calc(100vh - 180px);
+}
+
+/* Sidebar */
+.calendar-sidebar {
+    width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.mini-calendar {
+    background: var(--wit-10);
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid var(--wit-20);
+}
+
+.mini-calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.mini-calendar-header span {
+    font-weight: 600;
+    color: var(--wit);
+    font-size: 14px;
+}
+
+.mini-nav-btn {
+    background: none;
+    border: none;
+    color: var(--wit-70);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.mini-nav-btn:hover {
+    background: var(--wit-20);
+    color: var(--wit);
+}
+
+.mini-calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    margin-bottom: 8px;
+}
+
+.mini-day-name {
+    text-align: center;
+    font-size: 11px;
+    color: var(--wit-55);
+    font-weight: 500;
+    padding: 4px;
+}
+
+.mini-calendar-body {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+
+.mini-day-cell {
+    text-align: center;
+    padding: 6px 2px;
+    font-size: 12px;
+    color: var(--wit-70);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.mini-day-cell:hover {
+    background: var(--wit-20);
+}
+
+.mini-day-cell.today {
+    background: var(--accent);
+    color: white;
+    font-weight: 600;
+}
+
+.mini-day-cell.selected {
+    background: var(--blauw);
+    color: white;
+}
+
+.mini-day-cell.other-month {
+    color: var(--wit-30);
+}
+
+.sidebar-section {
+    background: var(--wit-10);
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid var(--wit-20);
+}
+
+.sidebar-section h3 {
+    margin: 0 0 12px 0;
+    font-size: 14px;
+    color: var(--wit);
+    font-weight: 600;
+}
+
+.sidebar-appointment {
+    background: var(--wit-5);
+    border-left: 3px solid var(--blauw);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-radius: 0 4px 4px 0;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.sidebar-appointment:hover {
+    background: var(--wit-15);
+}
+
+.sidebar-appointment-time {
+    font-size: 12px;
+    color: var(--wit-55);
+    margin-bottom: 4px;
+}
+
+.sidebar-appointment-name {
+    font-size: 13px;
+    color: var(--wit);
+    font-weight: 500;
+}
+
+.sidebar-appointment-service {
+    font-size: 11px;
+    color: var(--wit-55);
+    margin-top: 2px;
+}
+
+/* Main Calendar Area */
+.calendar-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.calendar-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--wit-10);
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--wit-20);
+}
+
+.toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.toolbar-btn {
+    background: var(--wit-15);
+    border: 1px solid var(--wit-25);
+    color: var(--wit-70);
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.toolbar-btn:hover {
+    background: var(--wit-20);
+    color: var(--wit);
+}
+
+.toolbar-today {
+    font-weight: 500;
+}
+
+.toolbar-icon {
+    font-size: 12px;
+}
+
+.period-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--wit);
+    margin-left: 8px;
+}
+
+.toolbar-right {
+    display: flex;
+    align-items: center;
+}
+
+.view-selector {
+    display: flex;
+    background: var(--wit-5);
+    border-radius: 6px;
+    padding: 4px;
+    border: 1px solid var(--wit-20);
+}
+
+.view-btn {
+    background: none;
+    border: none;
+    color: var(--wit-55);
+    padding: 6px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.view-btn:hover {
+    color: var(--wit-70);
+}
+
+.view-btn.active {
+    background: var(--accent);
+    color: white;
+}
+
+.calendar-container {
+    flex: 1;
+    background: var(--wit-10);
+    border-radius: 8px;
+    border: 1px solid var(--wit-20);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Time Grid View (Week/Day) */
+.time-grid-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.calendar-header {
+    display: grid;
+    grid-template-columns: 60px repeat(7, 1fr);
+    border-bottom: 1px solid var(--wit-20);
+    background: var(--wit-15);
+}
+
+.time-column-header {
+    padding: 12px 8px;
+    border-right: 1px solid var(--wit-20);
+}
+
+.day-column-header {
+    padding: 12px 8px;
+    text-align: center;
+    font-weight: 600;
+    color: var(--wit-70);
+    font-size: 13px;
+    border-right: 1px solid var(--wit-20);
+}
+
+.day-column-header.today {
+    color: var(--accent);
+}
+
+.calendar-body {
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 60px repeat(7, 1fr);
+    grid-auto-rows: 60px;
+}
+
+.time-cell {
+    padding: 8px;
+    text-align: center;
+    color: var(--wit-55);
+    font-size: 12px;
+    border-right: 1px solid var(--wit-20);
+    border-bottom: 1px solid var(--wit-15);
+    background: var(--wit-5);
+}
+
+.day-cell {
+    border-right: 1px solid var(--wit-20);
+    border-bottom: 1px solid var(--wit-15);
+    position: relative;
+    background: var(--wit-5);
+    transition: background 0.2s;
+}
+
+.day-cell:hover {
+    background: var(--wit-10);
+}
+
+.day-cell.today {
+    background: rgba(59, 130, 246, 0.05);
+}
+
+.appointment {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: all 0.2s;
+    border-left: 3px solid;
+}
+
+.appointment:hover {
+    transform: scale(1.02);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    z-index: 10;
+}
+
+.appointment.gepland {
+    background: rgba(59, 130, 246, 0.15);
+    border-left-color: var(--blauw);
+    color: var(--blauw);
+}
+
+.appointment.voltooid {
+    background: rgba(34, 197, 94, 0.15);
+    border-left-color: var(--groen);
+    color: var(--groen);
+}
+
+.appointment.geannuleerd {
+    background: rgba(249, 115, 22, 0.15);
+    border-left-color: var(--oranje);
+    color: var(--oranje);
+    opacity: 0.6;
+}
+
+.appointment-time {
+    font-weight: 600;
+    font-size: 10px;
+    margin-bottom: 2px;
+}
+
+.appointment-client {
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.appointment-service {
+    font-size: 10px;
+    opacity: 0.8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Month View */
+.month-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.month-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-bottom: 1px solid var(--wit-20);
+    background: var(--wit-15);
+}
+
+.month-day-name {
+    padding: 12px;
+    text-align: center;
+    font-weight: 600;
+    color: var(--wit-70);
+    font-size: 13px;
+    border-right: 1px solid var(--wit-20);
+}
+
+.month-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+    overflow-y: auto;
+}
+
+.month-cell {
+    border-right: 1px solid var(--wit-20);
+    border-bottom: 1px solid var(--wit-15);
+    padding: 8px;
+    min-height: 80px;
+    background: var(--wit-5);
+    transition: background 0.2s;
+}
+
+.month-cell:hover {
+    background: var(--wit-10);
+}
+
+.month-cell.today {
+    background: rgba(59, 130, 246, 0.05);
+}
+
+.month-cell-number {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--wit-70);
+    margin-bottom: 4px;
+}
+
+.month-cell.today .month-cell-number {
+    color: var(--accent);
+}
+
+.month-cell.other-month {
+    background: var(--wit-3);
+}
+
+.month-cell.other-month .month-cell-number {
+    color: var(--wit-30);
+}
+
+.month-appointment {
+    background: rgba(59, 130, 246, 0.15);
+    border-left: 2px solid var(--blauw);
+    padding: 2px 4px;
+    margin-bottom: 2px;
+    border-radius: 2px;
+    font-size: 10px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.month-appointment.voltooid {
+    background: rgba(34, 197, 94, 0.15);
+    border-left-color: var(--groen);
+}
+
+.month-appointment.geannuleerd {
+    background: rgba(249, 115, 22, 0.15);
+    border-left-color: var(--oranje);
+    opacity: 0.6;
+}
+
+/* Scrollbar styling */
+.calendar-body::-webkit-scrollbar,
+.month-body::-webkit-scrollbar {
+    width: 8px;
+}
+
+.calendar-body::-webkit-scrollbar-track,
+.month-body::-webkit-scrollbar-track {
+    background: var(--wit-5);
+}
+
+.calendar-body::-webkit-scrollbar-thumb,
+.month-body::-webkit-scrollbar-thumb {
+    background: var(--wit-30);
+    border-radius: 4px;
+}
+
+.calendar-body::-webkit-scrollbar-thumb:hover,
+.month-body::-webkit-scrollbar-thumb:hover {
+    background: var(--wit-40);
+}
+</style>
+
+<script>
+// Afspraken data van server
+const afspraken = {{ afspraken | tojson }};
+let currentView = 'week';
+let currentDate = new Date();
+let miniCalendarDate = new Date();
+
+const dutchMonths = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 
+                      'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
+const dutchDays = ['Zo', 'Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za'];
+
+function getMonday(d) {
+    d = new Date(d);
+    const day = d.getDay();
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+    return new Date(d.setDate(diff));
+}
+
+function formatDate(date) {
+    return date.toISOString().split('T')[0];
+}
+
+function formatTime(time) {
+    return time.substring(0, 5);
+}
+
+function navigatePeriod(direction) {
+    if (currentView === 'day') {
+        currentDate.setDate(currentDate.getDate() + direction);
+    } else if (currentView === 'week') {
+        currentDate.setDate(currentDate.getDate() + (direction * 7));
+    } else if (currentView === 'month') {
+        currentDate.setMonth(currentDate.getMonth() + direction);
+    }
+    renderCalendar();
+}
+
+function navigateMonth(direction) {
+    miniCalendarDate.setMonth(miniCalendarDate.getMonth() + direction);
+    renderMiniCalendar();
+}
+
+function goToToday() {
+    currentDate = new Date();
+    miniCalendarDate = new Date();
+    renderCalendar();
+    renderMiniCalendar();
+}
+
+function setView(view) {
+    currentView = view;
+    document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`btn-${view}`).classList.add('active');
+    
+    document.getElementById('time-grid-view').style.display = view === 'day' || view === 'week' ? 'flex' : 'none';
+    document.getElementById('month-view').style.display = view === 'month' ? 'flex' : 'none';
+    
+    renderCalendar();
+}
+
+function renderMiniCalendar() {
+    const body = document.getElementById('mini-calendar-body');
+    const title = document.getElementById('mini-calendar-title');
+    body.innerHTML = '';
+    
+    const year = miniCalendarDate.getFullYear();
+    const month = miniCalendarDate.getMonth();
+    
+    title.textContent = `${dutchMonths[month]} ${year}`;
+    
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startDay = (firstDay.getDay() + 6) % 7;
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Previous month days
+    const prevMonth = new Date(year, month, 0);
+    for (let i = startDay - 1; i >= 0; i--) {
+        const day = prevMonth.getDate() - i;
+        const cell = document.createElement('div');
+        cell.className = 'mini-day-cell other-month';
+        cell.textContent = day;
+        body.appendChild(cell);
+    }
+    
+    // Current month days
+    for (let day = 1; day <= lastDay.getDate(); day++) {
+        const cell = document.createElement('div');
+        cell.className = 'mini-day-cell';
+        cell.textContent = day;
+        
+        const cellDate = new Date(year, month, day);
+        if (cellDate.toDateString() === today.toDateString()) {
+            cell.classList.add('today');
+        }
+        
+        cell.onclick = () => {
+            currentDate = new Date(year, month, day);
+            renderCalendar();
+        };
+        
+        body.appendChild(cell);
+    }
+    
+    // Next month days
+    const remainingCells = 42 - (startDay + lastDay.getDate());
+    for (let day = 1; day <= remainingCells; day++) {
+        const cell = document.createElement('div');
+        cell.className = 'mini-day-cell other-month';
+        cell.textContent = day;
+        body.appendChild(cell);
+    }
+}
+
+function renderTodayAppointments() {
+    const container = document.getElementById('today-appointments');
+    container.innerHTML = '';
+    
+    const today = formatDate(new Date());
+    const todayApps = afspraken.filter(a => a.datum === today);
+    
+    if (todayApps.length === 0) {
+        container.innerHTML = '<p style="color: var(--wit-55); font-size: 13px;">Geen afspraken vandaag</p>';
+        return;
+    }
+    
+    todayApps.sort((a, b) => a.starttijd.localeCompare(b.starttijd));
+    
+    todayApps.forEach(a => {
+        const div = document.createElement('div');
+        div.className = 'sidebar-appointment';
+        div.innerHTML = `
+            <div class="sidebar-appointment-time">${formatTime(a.starttijd)} - ${formatTime(a.eindtijd)}</div>
+            <div class="sidebar-appointment-name">${a.klant_voornaam} ${a.klant_achternaam}</div>
+            <div class="sidebar-appointment-service">${a.dienst_naam}</div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+function renderCalendar() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Update period label
+    let label = '';
+    if (currentView === 'day') {
+        label = `${dutchDays[currentDate.getDay()]} ${currentDate.getDate()} ${dutchMonths[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+    } else if (currentView === 'week') {
+        const weekStart = getMonday(currentDate);
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekEnd.getDate() + 6);
+        label = `${weekStart.getDate()} ${dutchMonths[weekStart.getMonth()]} - ${weekEnd.getDate()} ${dutchMonths[weekEnd.getMonth()]} ${weekEnd.getFullYear()}`;
+    } else {
+        label = `${dutchMonths[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+    }
+    document.getElementById('current-period-label').textContent = label;
+    
+    if (currentView === 'month') {
+        renderMonthView();
+    } else {
+        renderTimeGridView();
+    }
+}
+
+function renderTimeGridView() {
+    const container = document.getElementById('calendar-body');
+    const header = document.getElementById('calendar-header');
+    container.innerHTML = '';
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Voor dag view gebruik direct currentDate, voor week view gebruik maandag
+    const startDate = currentView === 'day' ? new Date(currentDate) : getMonday(currentDate);
+    const daysToShow = currentView === 'week' ? 7 : 1;
+    
+    // Update header
+    const headerCells = header.querySelectorAll('.day-column-header');
+    for (let day = 0; day < 7; day++) {
+        const cellDate = new Date(startDate);
+        cellDate.setDate(cellDate.getDate() + day);
+        
+        const isToday = cellDate.toDateString() === today.toDateString();
+        headerCells[day].classList.toggle('today', isToday);
+        headerCells[day].textContent = `${dutchDays[cellDate.getDay()]} ${cellDate.getDate()}`;
+        headerCells[day].style.display = day < daysToShow ? 'block' : 'none';
+    }
+    
+    // Update grid
+    const startHour = 8;
+    const endHour = 18;
+    
+    for (let hour = startHour; hour <= endHour; hour++) {
+        // Time cell
+        const timeCell = document.createElement('div');
+        timeCell.className = 'time-cell';
+        timeCell.textContent = `${hour.toString().padStart(2, '0')}:00`;
+        container.appendChild(timeCell);
+        
+        // Day cells
+        for (let day = 0; day < 7; day++) {
+            const cellDate = new Date(startDate);
+            cellDate.setDate(cellDate.getDate() + day);
+            cellDate.setHours(hour, 0, 0, 0);
+            
+            const cell = document.createElement('div');
+            cell.className = 'day-cell';
+            cell.style.display = day < daysToShow ? 'block' : 'none';
+            
+            if (cellDate.toDateString() === today.toDateString()) {
+                cell.classList.add('today');
+            }
+            
+            // Find appointments for this hour
+            const cellAppointments = afspraken.filter(a => {
+                const aDate = new Date(a.datum + 'T' + a.starttijd);
+                return aDate.getDate() === cellDate.getDate() &&
+                       aDate.getMonth() === cellDate.getMonth() &&
+                       aDate.getFullYear() === cellDate.getFullYear() &&
+                       aDate.getHours() === hour;
+            });
+            
+            // Add appointments
+            cellAppointments.forEach((a, index) => {
+                const appointment = document.createElement('div');
+                appointment.className = `appointment ${a.status.toLowerCase()}`;
+                appointment.style.top = `${index * 24}px`;
+                appointment.innerHTML = `
+                    <div class="appointment-time">${formatTime(a.starttijd)}</div>
+                    <div class="appointment-client">${a.klant_voornaam} ${a.klant_achternaam}</div>
+                    <div class="appointment-service">${a.dienst_naam}</div>
+                `;
+                appointment.title = `${a.dienst_naam} - €${a.prijs}`;
+                cell.appendChild(appointment);
+            });
+            
+            container.appendChild(cell);
+        }
+    }
+}
+
+function renderMonthView() {
+    const container = document.getElementById('month-body');
+    container.innerHTML = '';
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startDay = (firstDay.getDay() + 6) % 7;
+    
+    const prevMonth = new Date(year, month, 0);
+    
+    // Previous month days
+    for (let i = startDay - 1; i >= 0; i--) {
+        const day = prevMonth.getDate() - i;
+        const cell = document.createElement('div');
+        cell.className = 'month-cell other-month';
+        cell.innerHTML = `<div class="month-cell-number">${day}</div>`;
+        container.appendChild(cell);
+    }
+    
+    // Current month days
+    for (let day = 1; day <= lastDay.getDate(); day++) {
+        const cell = document.createElement('div');
+        cell.className = 'month-cell';
+        
+        const cellDate = new Date(year, month, day);
+        if (cellDate.toDateString() === today.toDateString()) {
+            cell.classList.add('today');
+        }
+        
+        cell.innerHTML = `<div class="month-cell-number">${day}</div>`;
+        
+        // Find appointments for this day
+        const dayAppointments = afspraken.filter(a => {
+            const aDate = new Date(a.datum);
+            return aDate.getDate() === day &&
+                   aDate.getMonth() === month &&
+                   aDate.getFullYear() === year;
+        });
+        
+        dayAppointments.forEach(a => {
+            const appointment = document.createElement('div');
+            appointment.className = `month-appointment ${a.status.toLowerCase()}`;
+            appointment.textContent = `${formatTime(a.starttijd)} ${a.klant_voornaam} ${a.klant_achternaam}`;
+            appointment.title = `${a.dienst_naam} - €${a.prijs}`;
+            cell.appendChild(appointment);
+        });
+        
+        container.appendChild(cell);
+    }
+    
+    // Next month days
+    const remainingCells = 42 - (startDay + lastDay.getDate());
+    for (let day = 1; day <= remainingCells; day++) {
+        const cell = document.createElement('div');
+        cell.className = 'month-cell other-month';
+        cell.innerHTML = `<div class="month-cell-number">${day}</div>`;
+        container.appendChild(cell);
+    }
+}
+
+// Initial render
+renderMiniCalendar();
+renderTodayAppointments();
+renderCalendar();
+</script>
+
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Mijn Afspraken{% endblock %}
+{% block pagina_titel %}Mijn Afspraken{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('klant.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Home
+</a>
+<a href="{{ url_for('klant.afspraken') }}" class="nav-link actief">
+    <span class="nav-icoon">📅</span> Mijn afspraken
+</a>
+<a href="{{ url_for('zoek.zoek') }}" class="nav-link">
+    <span class="nav-icoon">🔍</span> Zoek kapper
+</a>
+<a href="{{ url_for('klant.profiel') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Mijn Afspraken</h1>
+    <p>Overzicht van al uw geboekte afspraken</p>
+</div>
+
+<div class="tabel-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>Datum</th>
+                <th>Uur</th>
+                <th>Kapper</th>
+                <th>Salon</th>
+                <th>Dienst</th>
+                <th>Prijs</th>
+                <th>Status</th>
+                <th>Actie</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if afspraken %}
+                {% for a in afspraken %}
+                <tr>
+                    <td>{{ a.datum }}</td>
+                    <td>{{ a.starttijd | string | truncate(5, true, '') }}</td>
+                    <td>{{ a.kapper_voornaam }} {{ a.kapper_achternaam }}</td>
+                    <td>{{ a.salon_naam }}</td>
+                    <td>{{ a.dienst_naam }}</td>
+                    <td>€ {{ "%.2f" | format(a.prijs | float) }}</td>
+                    <td>
+                        <span class="badge badge-{{ a.status | lower | replace(' ', '') }}
+                            {% if a.status == 'Gepland' %}badge-gepland
+                            {% elif a.status == 'Voltooid' %}badge-voltooid
+                            {% else %}badge-geannuleerd{% endif %}">
+                            {{ a.status }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if a.status == 'Gepland' %}
+                        <form method="POST"
+                              action="{{ url_for('klant.annuleer', afspraak_id=a.afspraak_id) }}"
+                              onsubmit="return confirm('Afspraak annuleren op {{ a.datum }}?')">
+                            <button type="submit" class="btn btn-gevaar btn-klein">
+                                🚫 Annuleren
+                            </button>
+                        </form>
+                        {% else %}
+                        <span style="color: var(--wit-30); font-size: 12px;">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="8">
+                    <div class="geen-data">
+                        <div class="geen-icoon">📭</div>
+                        <p>Geen afspraken gevonden.</p>
+                    </div>
+                </td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

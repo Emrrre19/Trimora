@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Mijn Profiel{% endblock %}
+{% block pagina_titel %}Profiel{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('klant.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Home
+</a>
+<a href="{{ url_for('klant.afspraken') }}" class="nav-link">
+    <span class="nav-icoon">📅</span> Mijn afspraken
+</a>
+<a href="{{ url_for('zoek.zoek') }}" class="nav-link">
+    <span class="nav-icoon">🔍</span> Zoek kapper
+</a>
+<a href="{{ url_for('klant.profiel') }}" class="nav-link actief">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Mijn Profiel</h1>
+    <p>Uw persoonlijke gegevens</p>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for categorie, bericht in messages %}
+    <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+    {% endfor %}
+{% endwith %}
+
+<div style="display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; align-items: start;">
+
+    <!-- Huidige info -->
+    <div class="kaart">
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:22px;">
+            <div style="
+                width:64px; height:64px; border-radius:50%;
+                background: linear-gradient(135deg, var(--groen), var(--groen-donker));
+                display:flex; align-items:center; justify-content:center;
+                font-size:24px; font-weight:700; color:white; flex-shrink:0;">
+                {{ session.get('voornaam','?')[0] | upper }}
+            </div>
+            <div>
+                <div style="font-size:18px; font-weight:700; color:var(--wit);">
+                    {{ info.voornaam }} {{ info.achternaam }}
+                </div>
+                <span class="badge badge-klant" style="margin-top:4px; display:inline-block;">
+                    Klant
+                </span>
+            </div>
+        </div>
+
+        <div class="info-rij">
+            <div class="info-label">👤 Gebruikersnaam</div>
+            <div class="info-waarde">{{ info.username or '—' }}</div>
+        </div>
+        <div class="info-rij">
+            <div class="info-label">📧 E-mail</div>
+            <div class="info-waarde">{{ info.email or '—' }}</div>
+        </div>
+        <div class="info-rij">
+            <div class="info-label">📞 Telefoon</div>
+            <div class="info-waarde">{{ info.telefoon or '—' }}</div>
+        </div>
+    </div>
+
+    <!-- Wijzigformulier -->
+    <div class="kaart">
+        <div class="kaart-titel">✏️ Gegevens aanpassen</div>
+        <form method="POST" action="{{ url_for('klant.profiel') }}">
+
+            <div class="veld-groep">
+                <label for="voornaam">Voornaam</label>
+                <input type="text" id="voornaam" name="voornaam"
+                       value="{{ info.voornaam or '' }}">
+            </div>
+
+            <div class="veld-groep">
+                <label for="achternaam">Achternaam</label>
+                <input type="text" id="achternaam" name="achternaam"
+                       value="{{ info.achternaam or '' }}">
+            </div>
+
+            <div class="veld-groep">
+                <label for="email">E-mailadres</label>
+                <input type="email" id="email" name="email"
+                       value="{{ info.email or '' }}">
+            </div>
+
+            <div class="veld-groep">
+                <label for="telefoon">Telefoon *</label>
+                <input type="tel" id="telefoon" name="telefoon"
+                       value="{{ info.telefoon or '' }}"
+                       placeholder="0470 00 00 00" required>
+            </div>
+
+            <button type="submit" class="btn btn-primair">
+                💾 Opslaan
+            </button>
+        </form>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Gebruikersbeheer{% endblock %}
+{% block pagina_titel %}Gebruikersbeheer{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('admin.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('admin.gebruikers') }}" class="nav-link actief">
+    <span class="nav-icoon">👥</span> Gebruikers
+</a>
+<a href="{{ url_for('admin.kappers') }}" class="nav-link"><span class="nav-icoon">✂</span> Kappers</a>
+<a href="{{ url_for('admin.klanten') }}" class="nav-link"><span class="nav-icoon">👤</span> Klanten</a>
+<a href="{{ url_for('admin.afspraken') }}" class="nav-link"><span class="nav-icoon">📅</span> Afspraken</a>
+<a href="{{ url_for('admin.rapporten') }}" class="nav-link"><span class="nav-icoon">📊</span> Rapporten</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Gebruikersbeheer</h1>
+    <p>Overzicht van alle gebruikers op het platform</p>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for categorie, bericht in messages %}
+    <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+    {% endfor %}
+{% endwith %}
+
+<!-- Zoek- en filterbalk -->
+<div class="kaart" style="margin-bottom: 22px;">
+    <form method="GET" action="{{ url_for('admin.gebruikers') }}">
+        <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+
+            <div class="veld-groep" style="flex: 1; min-width: 220px; margin-bottom: 0;">
+                <label for="zoekterm">Zoeken</label>
+                <input type="text" id="zoekterm" name="zoekterm"
+                       placeholder="Naam, gebruikersnaam of e-mail..."
+                       value="{{ zoekterm }}">
+            </div>
+
+            <div class="veld-groep" style="min-width: 160px; margin-bottom: 0;">
+                <label for="rol">Rol</label>
+                <select id="rol" name="rol">
+                    <option value="" {% if rol_filter == '' %}selected{% endif %}>Alle rollen</option>
+                    <option value="admin"  {% if rol_filter == 'admin' %}selected{% endif %}>Admin</option>
+                    <option value="kapper" {% if rol_filter == 'kapper' %}selected{% endif %}>Kapper</option>
+                    <option value="klant"  {% if rol_filter == 'klant' %}selected{% endif %}>Klant</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primair"
+                    style="width: auto; padding: 11px 24px; margin-top: 0;">
+                🔍 Filteren
+            </button>
+
+            {% if zoekterm or rol_filter %}
+            <a href="{{ url_for('admin.gebruikers') }}" class="btn btn-secundair"
+               style="padding: 11px 20px;">
+                ✖ Wissen
+            </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Resultaten -->
+<p style="font-size: 13px; color: var(--wit-55); margin-bottom: 14px;">
+    {{ gebruikers | length }} gebruiker(s) gevonden
+</p>
+
+<div class="tabel-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Naam</th>
+                <th>Gebruikersnaam</th>
+                <th>E-mail</th>
+                <th>Rol</th>
+                <th>Aangemaakt</th>
+                <th>Acties</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if gebruikers %}
+                {% for g in gebruikers %}
+                {% set geblokkeerd = g.username.startswith('GEBLOKKEERD_') %}
+                <tr {% if geblokkeerd %}style="opacity: 0.5;"{% endif %}>
+                    <td>#{{ g.user_id }}</td>
+                    <td>{{ g.voornaam }} {{ g.achternaam }}</td>
+                    <td>
+                        {{ g.username }}
+                        {% if geblokkeerd %}
+                        <span class="badge badge-geannuleerd" style="margin-left:6px;">Geblokkeerd</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ g.email }}</td>
+                    <td>
+                        <span class="badge badge-{{ g.role }}">{{ g.role | capitalize }}</span>
+                    </td>
+                    <td>{{ g.created_at.strftime('%d-%m-%Y') if g.created_at else '—' }}</td>
+                    <td>
+                        <div style="display: flex; gap: 6px;">
+                            <a href="{{ url_for('admin.gebruiker_wijzigen', user_id=g.user_id) }}"
+                               class="btn btn-secundair btn-klein">
+                                ✏️
+                            </a>
+
+                            {% if g.user_id != session.get('user_id') %}
+                            <form method="POST"
+                                  action="{{ url_for('admin.gebruiker_blokkeren', user_id=g.user_id) }}"
+                                  onsubmit="return confirm('{% if geblokkeerd %}Deblokkeren{% else %}Blokkeren{% endif %} van {{ g.username }}?')">
+                                <button type="submit" class="btn btn-klein"
+                                        style="background:rgba(230,126,34,0.15); color:#e67e22; border:1px solid rgba(230,126,34,0.3);">
+                                    {% if geblokkeerd %}🔓{% else %}🔒{% endif %}
+                                </button>
+                            </form>
+
+                            <form method="POST"
+                                  action="{{ url_for('admin.gebruiker_verwijderen', user_id=g.user_id) }}"
+                                  onsubmit="return confirm('Gebruiker {{ g.username }} permanent verwijderen? Dit kan niet ongedaan gemaakt worden!')">
+                                <button type="submit" class="btn btn-gevaar btn-klein">
+                                    🗑
+                                </button>
+                            </form>
+                            {% else %}
+                            <span style="font-size:11px; color:var(--wit-30); padding:6px;">U</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="7">
+                    <div class="geen-data">
+                        <div class="geen-icoon">👥</div>
+                        <p>Geen gebruikers gevonden.</p>
+                    </div>
+                </td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

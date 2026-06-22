@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Klantenbeheer{% endblock %}
+{% block pagina_titel %}Klantenbeheer{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('admin.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('admin.gebruikers') }}" class="nav-link">
+    <span class="nav-icoon">👥</span> Gebruikers
+</a>
+<a href="{{ url_for('admin.kappers') }}" class="nav-link">
+    <span class="nav-icoon">✂</span> Kappers
+</a>
+<a href="{{ url_for('admin.klanten') }}" class="nav-link actief">
+    <span class="nav-icoon">👤</span> Klanten
+</a>
+<a href="{{ url_for('admin.afspraken') }}" class="nav-link"><span class="nav-icoon">📅</span> Afspraken</a>
+<a href="{{ url_for('admin.rapporten') }}" class="nav-link"><span class="nav-icoon">📊</span> Rapporten</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<div class="pagina-header">
+    <h1>Klantenbeheer</h1>
+    <p>Overzicht van alle klanten op het platform</p>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for categorie, bericht in messages %}
+    <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+    {% endfor %}
+{% endwith %}
+
+<!-- Zoek- en actiebalk -->
+<div class="kaart" style="margin-bottom: 22px;">
+    <form method="GET" action="{{ url_for('admin.klanten') }}">
+        <div style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+
+            <div class="veld-groep" style="flex: 1; min-width: 220px; margin-bottom: 0;">
+                <label for="zoekterm">Zoeken</label>
+                <input type="text" id="zoekterm" name="zoekterm"
+                       placeholder="Naam, gebruikersnaam, e-mail of telefoon..."
+                       value="{{ zoekterm }}">
+            </div>
+
+            <button type="submit" class="btn btn-primair"
+                    style="width: auto; padding: 11px 24px; margin-top: 0;">
+                🔍 Filteren
+            </button>
+
+            {% if zoekterm %}
+            <a href="{{ url_for('admin.klanten') }}" class="btn btn-secundair"
+               style="padding: 11px 20px;">
+                ✖ Wissen
+            </a>
+            {% endif %}
+
+            <a href="{{ url_for('admin.klant_toevoegen') }}" class="btn btn-succes"
+               style="padding: 11px 24px; margin-left: auto;">
+                ➕ Klant toevoegen
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Resultaten -->
+<p style="font-size: 13px; color: var(--wit-55); margin-bottom: 14px;">
+    {{ klanten | length }} klant(en) gevonden
+</p>
+
+<div class="tabel-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Naam</th>
+                <th>Contact</th>
+                <th>Telefoon</th>
+                <th>Aangemaakt</th>
+                <th>Acties</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if klanten %}
+                {% for k in klanten %}
+                <tr>
+                    <td>#{{ k.klant_id }}</td>
+                    <td><strong>{{ k.voornaam }} {{ k.achternaam }}</strong></td>
+                    <td>
+                        <div style="font-size: 13px;">
+                            {{ k.username }}<br>
+                            {{ k.email }}
+                        </div>
+                    </td>
+                    <td>{{ k.telefoon or '—' }}</td>
+                    <td>{{ k.created_at.strftime('%d-%m-%Y') if k.created_at else '—' }}</td>
+                    <td>
+                        <div style="display: flex; gap: 6px;">
+                            <a href="{{ url_for('admin.klant_wijzigen', klant_id=k.klant_id) }}"
+                               class="btn btn-secundair btn-klein">
+                                ✏️
+                            </a>
+
+                            <form method="POST"
+                                  action="{{ url_for('admin.klant_verwijderen', klant_id=k.klant_id) }}"
+                                  onsubmit="return confirm('Klant {{ k.voornaam }} {{ k.achternaam }} permanent verwijderen? Dit kan niet ongedaan gemaakt worden! Alle afspraken worden ook verwijderd.')">
+                                <button type="submit" class="btn btn-gevaar btn-klein">
+                                    🗑
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+            <tr>
+                <td colspan="6">
+                    <div class="geen-data">
+                        <div class="geen-icoon">👤</div>
+                        <p>Geen klanten gevonden.</p>
+                    </div>
+                </td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

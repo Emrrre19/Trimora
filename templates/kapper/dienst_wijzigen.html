@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titel %}Trimora — Dienst wijzigen{% endblock %}
+{% block pagina_titel %}Dienst wijzigen{% endblock %}
+
+{% block nav_links %}
+<a href="{{ url_for('kapper.dashboard') }}" class="nav-link">
+    <span class="nav-icoon">🏠</span> Dashboard
+</a>
+<a href="{{ url_for('kapper.agenda') }}" class="nav-link">
+    <span class="nav-icoon">📅</span> Agenda
+</a>
+<a href="{{ url_for('kapper.diensten') }}" class="nav-link actief">
+    <span class="nav-icoon">✂</span> Diensten
+</a>
+<a href="{{ url_for('kapper.beschikbaarheid') }}" class="nav-link">
+    <span class="nav-icoon">🕐</span> Beschikbaarheid
+</a>
+<a href="{{ url_for('kapper.profiel') }}" class="nav-link">
+    <span class="nav-icoon">👤</span> Profiel
+</a>
+{% endblock %}
+
+{% block inhoud %}
+
+<a href="{{ url_for('kapper.diensten') }}" class="btn btn-secundair btn-klein"
+   style="margin-bottom:20px; display:inline-flex;">
+    ← Terug naar diensten
+</a>
+
+<div class="kaart" style="max-width: 520px;">
+    <div class="kaart-titel">✏️ Dienst wijzigen</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for categorie, bericht in messages %}
+        <div class="alert alert-{{ categorie }}">{{ bericht }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        <div class="veld-groep">
+            <label for="naam">Naam *</label>
+            <input type="text" id="naam" name="naam"
+                   value="{{ dienst.naam }}" required>
+        </div>
+
+        <div class="veld-groep">
+            <label for="beschrijving">Beschrijving</label>
+            <textarea id="beschrijving" name="beschrijving"
+                      style="min-height:70px;">{{ dienst.beschrijving or '' }}</textarea>
+        </div>
+
+        <div class="veld-rij">
+            <div class="veld-groep">
+                <label for="duur_minuten">Duur (minuten) *</label>
+                <input type="number" id="duur_minuten" name="duur_minuten"
+                       min="5" max="240" value="{{ dienst.duur_minuten }}" required>
+            </div>
+            <div class="veld-groep">
+                <label for="prijs">Prijs (€) *</label>
+                <input type="number" id="prijs" name="prijs"
+                       min="0" step="0.01" value="{{ dienst.prijs }}" required>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+            <button type="submit" class="btn btn-primair">
+                💾 Opslaan
+            </button>
+            <a href="{{ url_for('kapper.diensten') }}" class="btn btn-secundair">
+                Annuleren
+            </a>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
